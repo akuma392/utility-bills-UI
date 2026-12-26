@@ -289,8 +289,7 @@ function DashboardShell() {
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   API Base:{" "}
                   <span className="font-mono">
-                    {process.env.REACT_APP_API_BASE_URL ||
-                      "https://utility-bills-backend.onrender.com"}
+                    {process.env.REACT_APP_API_BASE_URL || "Same origin"}
                   </span>
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">

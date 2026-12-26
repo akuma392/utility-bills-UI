@@ -1,6 +1,7 @@
-const API_BASE_URL = (
-  process.env.REACT_APP_API_BASE_URL || "https://utility-bills-backend.onrender.com"
-).replace(/\/+$/, "");
+const API_BASE_URL = (process.env.REACT_APP_API_BASE_URL || "").replace(
+  /\/+$/,
+  "",
+);
 
 const TOKEN_KEY = "utilitysync_token";
 
