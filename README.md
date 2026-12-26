@@ -4,6 +4,11 @@ UtilitySync is a responsive React dashboard for tracking home utility accounts. 
 
 The app uses a MongoDB-backed utility backend, supports email/password and Google authentication, and uses a cache-first refresh flow for electricity meter data.
 
+## Live Application
+
+- Frontend: [https://utility-bills-ui.netlify.app/](https://utility-bills-ui.netlify.app/)
+- Backend: [https://utility-bills-backend.onrender.com](https://utility-bills-backend.onrender.com)
+
 ## Features
 
 - Email/password signup and login
