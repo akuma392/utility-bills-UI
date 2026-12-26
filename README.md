@@ -51,7 +51,7 @@ Create or update `.env` in the project root:
 
 ```dotenv
 REACT_APP_API_BASE_URL=https://utility-bills-backend.onrender.com
-REACT_APP_GOOGLE_CLIENT_ID=your-google-oauth-web-client-id
+REACT_APP_GOOGLE_CLIENT_ID=<your-google-oauth-web-client-id>
 ```
 
 | Variable | Required | Description |
@@ -178,7 +178,7 @@ The utility dashboard uses these behaviors:
 
 ## Backend API Reference
 
-The frontend sends JSON requests to `REACT_APP_API_BASE_URL`. The default base URL is `https://utility-bills-backend.onrender.com`.
+The frontend sends JSON requests to `REACT_APP_API_BASE_URL`. When it is unset, the frontend uses `https://utility-bills-backend.onrender.com`.
 
 ### Authentication
 
