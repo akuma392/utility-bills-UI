@@ -118,7 +118,6 @@ function DashboardShell() {
   const {
     accounts,
     queue,
-    health: dashboardHealth,
     summary,
     loading,
     syncingAll,
@@ -143,7 +142,7 @@ function DashboardShell() {
     }
   }, [isAuthenticated, activeNav]);
 
-  const effectiveHealth = isAuthenticated ? dashboardHealth : backendHealth;
+  const effectiveHealth = backendHealth;
 
   const electricityAccounts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -173,7 +172,10 @@ function DashboardShell() {
   };
 
   const handleSyncAll = async () => {
-    await Promise.all([fetchDashboard({ force: true }), checkHealth()]);
+    await Promise.all([
+      fetchDashboard({ force: true, refresh: true }),
+      checkHealth(),
+    ]);
   };
 
   if (authLoading) {

@@ -47,8 +47,11 @@ export const profileApi = {
 };
 
 export const utilitiesApi = {
-  getAccounts: ({ force = false, refresh = true } = {}) =>
-    request(`/api/utilities/accounts?force=${force}&refresh=${refresh}`),
+  getAccounts: ({ force = false, refresh } = {}) => {
+    const params = new URLSearchParams({ force: String(force) });
+    if (refresh !== undefined) params.set("refresh", String(refresh));
+    return request(`/api/utilities/accounts?${params.toString()}`);
+  },
   addAccount: (body) =>
     request("/api/utilities/accounts", {
       method: "POST",

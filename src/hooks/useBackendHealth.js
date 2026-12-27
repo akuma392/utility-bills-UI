@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { utilitiesApi } from "../api/client";
 
 export function useBackendHealth() {
+    const initialCheckStarted = useRef(false);
+    const checkInFlight = useRef(false);
     const [health, setHealth] = useState({
         status: "checking",
         mongo: "UNKNOWN",
@@ -10,6 +12,8 @@ export function useBackendHealth() {
     });
 
     const checkHealth = useCallback(async () => {
+        if (checkInFlight.current) return;
+        checkInFlight.current = true;
         setHealth((prev) => ({ ...prev, checking: true }));
         try {
             const data = await utilitiesApi.getHealth();
@@ -28,10 +32,16 @@ export function useBackendHealth() {
                 checking: false,
             });
         }
+        finally {
+            checkInFlight.current = false;
+        }
     }, []);
 
     useEffect(() => {
-        checkHealth();
+        if (!initialCheckStarted.current) {
+            initialCheckStarted.current = true;
+            checkHealth();
+        }
     }, [checkHealth]);
 
     return { health, checkHealth };
