@@ -1,0 +1,50 @@
+import { AUTH_ERROR_MESSAGES, VALID_NAVS } from "./constant";
+
+export const formatINR = (value) =>
+  `₹${Number(value || 0).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+
+export async function compressAvatarFile(file, maxSize = 256, quality = 0.82) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close?.();
+  return canvas.toDataURL("image/jpeg", quality);
+}
+
+export const normalizeMonthlySeries = (series = []) =>
+  series.map((row) => ({
+    month: row.month,
+    electricity: Number(row.electricity || 0),
+    total: Number(row.total ?? row.electricity ?? 0),
+  }));
+
+export const getSparklinePath = (seed = 1) =>
+  seed % 2 === 0
+    ? "M2 18 L18 18 L26 8 L34 26 L42 6 L50 24 L58 14 L74 18 L94 18"
+    : "M2 20 L18 14 L30 22 L44 10 L58 19 L74 7 L88 15 L98 12";
+
+export const getBackendOrigin = (url) => new URL(url).origin;
+
+export function readHashNav() {
+  const raw = window.location.hash.replace(/^#\/?/, "").toLowerCase();
+  if (raw.startsWith("token=")) return "dashboard";
+  return VALID_NAVS.has(raw) ? raw : "dashboard";
+}
+
+export function readAuthQueryError() {
+  const params = new URLSearchParams(window.location.search);
+  const authStatus = params.get("auth");
+  if (!authStatus || authStatus === "success") return null;
+
+  return (
+    AUTH_ERROR_MESSAGES[authStatus] ||
+    "Authentication failed. Please try again."
+  );
+}

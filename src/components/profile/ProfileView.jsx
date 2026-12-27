@@ -1,19 +1,8 @@
 import { useEffect, useState } from "react";
-import { authApi, profileApi } from "../api/client";
-import { useAuth } from "../context/AuthContext";
+import { authApi, profileApi } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
 import MonthlySpendingChart from "./MonthlySpendingChart";
-
-async function compressAvatarFile(file, maxSize = 256, quality = 0.82) {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  const ctx = canvas.getContext("2d");
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close?.();
-  return canvas.toDataURL("image/jpeg", quality);
-}
+import { compressAvatarFile } from "../../util/utils";
 
 export default function ProfileView() {
   const { user, setUser } = useAuth();

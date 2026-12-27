@@ -1,10 +1,8 @@
 import { RefreshCw } from "lucide-react";
+import { getSparklinePath } from "../../util/utils";
 
 function BalanceSparkline({ seed = 1 }) {
-  const path =
-    seed % 2 === 0
-      ? "M2 18 L18 18 L26 8 L34 26 L42 6 L50 24 L58 14 L74 18 L94 18"
-      : "M2 20 L18 14 L30 22 L44 10 L58 19 L74 7 L88 15 L98 12";
+  const path = getSparklinePath(seed);
   return (
     <svg viewBox="0 0 100 32" className="h-7 w-24 text-cyan-400/80" fill="none">
       <path

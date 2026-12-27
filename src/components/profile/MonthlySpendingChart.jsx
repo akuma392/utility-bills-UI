@@ -8,16 +8,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { useTheme } from "../context/ThemeContext";
+import { useTheme } from "../../context/ThemeContext";
+import { normalizeMonthlySeries } from "../../util/utils";
 
 export default function MonthlySpendingChart({ series = [] }) {
   const { isDark } = useTheme();
 
-  const rows = series.map((r) => ({
-    month: r.month,
-    electricity: Number(r.electricity || 0),
-    total: Number(r.total ?? r.electricity ?? 0),
-  }));
+  const rows = normalizeMonthlySeries(series);
 
   const elecColor = isDark ? "#22d3ee" : "#4f46e5";
   const totalColor = "#10b981";

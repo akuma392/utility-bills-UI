@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { UTILITY_TYPE_OPTIONS } from "../../util/constant";
 
 export default function AddAccountModal({
   open,
@@ -64,10 +65,11 @@ export default function AddAccountModal({
             onChange={(e) => setUtilityType(e.target.value)}
             className="w-full rounded-xl border border-slate-300 bg-white/85 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900/85"
           >
-            <option value="electricity">Electricity (SBPDCL)</option>
-            <option value="lpg">LPG Gas (Coming Soon)</option>
-            <option value="water">Water (Coming Soon)</option>
-            <option value="broadband">Broadband (Coming Soon)</option>
+            {UTILITY_TYPE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
 
           <input

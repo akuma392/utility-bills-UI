@@ -1,10 +1,5 @@
-import { Droplets, Flame, Plus, Wifi } from "lucide-react";
-
-const ITEMS = [
-  { key: "lpg", label: "LPG Gas", icon: Flame },
-  { key: "water", label: "Water", icon: Droplets },
-  { key: "broadband", label: "Broadband", icon: Wifi },
-];
+import { Plus } from "lucide-react";
+import { OTHER_UTILITIES_ITEMS } from "../util/constant";
 
 export default function OtherUtilitiesSection({ onAddClick }) {
   return (
@@ -13,7 +8,7 @@ export default function OtherUtilitiesSection({ onAddClick }) {
         Other Utilities
       </h2>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        {ITEMS.map(({ key, label, icon: Icon }) => (
+        {OTHER_UTILITIES_ITEMS.map(({ key, label, icon: Icon }) => (
           <div
             key={key}
             className="glass-card flex items-center justify-between rounded-xl px-4 py-3"

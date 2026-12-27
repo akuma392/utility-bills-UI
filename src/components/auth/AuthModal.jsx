@@ -1,9 +1,10 @@
 import { Eye, EyeOff, Lock, ShieldCheck, X, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
-import { GOOGLE_AUTH_URL } from "../api/client";
-import { useAuth } from "../context/AuthContext";
+import { GOOGLE_AUTH_URL } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
+import { getBackendOrigin } from "../../util/utils";
 
-const BACKEND_ORIGIN = new URL(GOOGLE_AUTH_URL).origin;
+const BACKEND_ORIGIN = getBackendOrigin(GOOGLE_AUTH_URL);
 
 export default function AuthModal({ open, initialMode = "login", onClose }) {
   const { login, signup, applySession } = useAuth();

@@ -1,8 +1,4 @@
-const formatINR = (v) =>
-  `₹${Number(v || 0).toLocaleString("en-IN", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+import { formatINR } from "../util/utils";
 
 export default function SummaryStrip({ summary }) {
   const cards = [

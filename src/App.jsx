@@ -7,56 +7,24 @@ import {
   Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import AddAccountModal from "./components/AddAccountModal";
-import AuthModal from "./components/AuthModal";
-import ElectricityAccountCard from "./components/ElectricityAccountCard";
-import Footer from "./components/Footer";
+import AddAccountModal from "./components/account/AddAccountModal";
+import AuthModal from "./components/auth/AuthModal";
+import ElectricityAccountCard from "./components/account/ElectricityAccountCard";
+import Footer from "./components/commonpage/Footer";
 import HistoryDrawer from "./components/HistoryDrawer";
-import MonthlySpendingChart from "./components/MonthlySpendingChart";
+import MonthlySpendingChart from "./components/profile/MonthlySpendingChart";
 import OtherUtilitiesSection from "./components/OtherUtilitiesSection";
 import ParticleCanvas from "./components/ParticleCanvas";
-import ProfileView from "./components/ProfileView";
-import Sidebar from "./components/Sidebar";
+import ProfileView from "./components/profile/ProfileView";
+import Sidebar from "./components/sidebar/Sidebar";
 import SummaryStrip from "./components/SummaryStrip";
-import TopBar from "./components/TopBar";
+import TopBar from "./components/commonpage/TopBar";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ThemeProvider, useTheme } from "./context/ThemeContext";
 import { useBackendHealth } from "./hooks/useBackendHealth";
 import { useUtilityDashboard } from "./hooks/useUtilityDashboard";
 import { utilitiesApi } from "./api/client";
-
-const VALID_NAVS = new Set([
-  "dashboard",
-  "electricity",
-  "lpg",
-  "water",
-  "broadband",
-  "profile",
-  "history",
-  "analytics",
-  "settings",
-]);
-
-function readHashNav() {
-  const raw = window.location.hash.replace(/^#\/?/, "").toLowerCase();
-  if (raw.startsWith("token=")) return "dashboard";
-  return VALID_NAVS.has(raw) ? raw : "dashboard";
-}
-
-function readAuthQueryError() {
-  const params = new URLSearchParams(window.location.search);
-  const authStatus = params.get("auth");
-  if (!authStatus || authStatus === "success") return null;
-
-  const messages = {
-    google_failed: "Google sign-in could not be completed. Please try again.",
-    google_invalid_state: "Google sign-in session expired. Please retry.",
-    google_missing_id_token: "Google did not return a verified identity token.",
-    google_not_configured: "Google OAuth is not configured on the server.",
-  };
-
-  return messages[authStatus] || "Authentication failed. Please try again.";
-}
+import { readAuthQueryError, readHashNav } from "./util/utils";
 
 function DashboardShell() {
   const { isAuthenticated, loading: authLoading } = useAuth();
@@ -424,10 +392,13 @@ function DashboardShell() {
                     </h1>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
                       {lastSyncedAt
-                        ? `Live utility meters and bill cycles · Synced ${lastSyncedAt.toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}`
+                        ? `Live utility meters and bill cycles · Synced ${lastSyncedAt.toLocaleTimeString(
+                            [],
+                            {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            },
+                          )}`
                         : "Live utility meters and bill cycles"}
                     </p>
                   </div>
