@@ -123,10 +123,9 @@ function DashboardShell() {
     syncingAll,
     refreshingIds,
     error,
-    lastSyncedAt,
-    fetchDashboard,
     addAccount,
     refreshAccount,
+    syncAllAccounts,
   } = useUtilityDashboard(isAuthenticated);
 
   useEffect(() => {
@@ -173,7 +172,7 @@ function DashboardShell() {
 
   const handleSyncAll = async () => {
     await Promise.all([
-      fetchDashboard({ force: true, refresh: true }),
+      syncAllAccounts(),
       checkHealth(),
     ]);
   };
@@ -393,15 +392,7 @@ function DashboardShell() {
                       Home Utility Tracker
                     </h1>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {lastSyncedAt
-                        ? `Live utility meters and bill cycles · Synced ${lastSyncedAt.toLocaleTimeString(
-                            [],
-                            {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            },
-                          )}`
-                        : "Live utility meters and bill cycles"}
+                      Live utility meters and bill cycles
                     </p>
                   </div>
                   <button

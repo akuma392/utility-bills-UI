@@ -13,7 +13,7 @@ export function useUtilityDashboard(enabled) {
   const initialLoadStarted = useRef(false);
 
   const fetchDashboard = useCallback(
-    async ({ force = false, refresh = false, silent = false } = {}) => {
+    async ({ force = false, silent = false } = {}) => {
       if (!enabled) return false;
       if (!silent) {
         if (force) setSyncingAll(true);
@@ -22,7 +22,7 @@ export function useUtilityDashboard(enabled) {
       setError(null);
 
       try {
-        const accRes = await utilitiesApi.getAccounts({ force, refresh });
+        const accRes = await utilitiesApi.getAccounts({ force });
         const nextAccounts = accRes.accounts || [];
         setAccounts(nextAccounts);
         setQueue(accRes.queue || { pending: 0, size: 0, inflightCount: 0 });
@@ -51,34 +51,56 @@ export function useUtilityDashboard(enabled) {
 
     if (!initialLoadStarted.current) {
       initialLoadStarted.current = true;
-      fetchDashboard({ force: false, refresh: false });
+      fetchDashboard({ force: false });
     }
   }, [enabled, fetchDashboard]);
 
   const addAccount = async (payload) => {
     const res = await utilitiesApi.addAccount(payload);
-    await fetchDashboard({ force: false, refresh: false, silent: true });
+    await fetchDashboard({ force: false, silent: true });
     return res;
   };
 
-  const refreshAccount = async (accountId) => {
+  const refreshAccount = useCallback(async (accountId) => {
     setRefreshingIds((prev) => new Set(prev).add(accountId));
+    setError(null);
     try {
-      await utilitiesApi.refreshAccount(accountId);
-      setTimeout(
-        () => fetchDashboard({ force: false, refresh: true, silent: true }),
-        2500,
-      );
+      const res = await utilitiesApi.refreshAccount(accountId);
+      if (res?.account) {
+        setAccounts((prev) =>
+          prev.map((acc) =>
+            acc.accountId === accountId ? res.account : acc,
+          ),
+        );
+        setLastSyncedAt(new Date());
+      }
+      if (res?.error) setError(res.error);
+      return res;
+    } catch (err) {
+      setError(err.message || "Playwright refresh failed.");
+      throw err;
     } finally {
-      setTimeout(() => {
-        setRefreshingIds((prev) => {
-          const next = new Set(prev);
-          next.delete(accountId);
-          return next;
-        });
-      }, 2500);
+      setRefreshingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(accountId);
+        return next;
+      });
     }
-  };
+  }, []);
+
+  const syncAllAccounts = useCallback(async () => {
+    setSyncingAll(true);
+    setError(null);
+    try {
+      const res = await utilitiesApi.refreshAllAccounts();
+      setAccounts(res.accounts || []);
+      setLastSyncedAt(new Date());
+    } catch (err) {
+      setError(err.message || "Sync all failed.");
+    } finally {
+      setSyncingAll(false);
+    }
+  }, []);
 
   const summary = useMemo(() => {
     const electricityAccounts = accounts.filter((a) => a.utilityType === "electricity");
@@ -119,5 +141,6 @@ export function useUtilityDashboard(enabled) {
     fetchDashboard,
     addAccount,
     refreshAccount,
+    syncAllAccounts,
   };
 }

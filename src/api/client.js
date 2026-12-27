@@ -47,18 +47,20 @@ export const profileApi = {
 };
 
 export const utilitiesApi = {
-  getAccounts: ({ force = false, refresh } = {}) => {
-    const params = new URLSearchParams({ force: String(force) });
-    if (refresh !== undefined) params.set("refresh", String(refresh));
-    return request(`/api/utilities/accounts?${params.toString()}`);
-  },
+  getAccounts: ({ force = false } = {}) =>
+    request(`/api/utilities/accounts?force=${Boolean(force)}`),
   addAccount: (body) =>
     request("/api/utilities/accounts", {
       method: "POST",
       body: JSON.stringify(body),
     }),
   refreshAccount: (accountId) =>
-    request(`/api/utilities/accounts/${accountId}/refresh`, { method: "POST" }),
+    request(`/api/utilities/accounts/${accountId}/refresh`, {
+      method: "POST",
+      body: JSON.stringify({ force: true }),
+    }),
+  refreshAllAccounts: () =>
+    request("/api/utilities/refresh-all", { method: "POST" }),
   getSpending: (months = 6) => request(`/api/utilities/spending?months=${months}`),
   getHealth: () => request("/health"),
 };
