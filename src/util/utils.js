@@ -32,6 +32,45 @@ export const getSparklinePath = (seed = 1) =>
 
 export const getBackendOrigin = (url) => new URL(url).origin;
 
+export const getUserAvatarUrl = (user) => {
+  if (!user) return "";
+
+  const candidates = [
+    user.avatarUrl,
+    user.avatarURL,
+    user.picture,
+    user.profilePicture,
+    user.profilePictureUrl,
+    user.profileImage,
+    user.profileImageUrl,
+    user.photoURL,
+    user.photoUrl,
+    user.imageUrl,
+    user.imageURL,
+    user.image,
+    user.googlePicture,
+    user.googlePictureUrl,
+    user.googleAvatarUrl,
+    user.google?.picture,
+    user.google?.photo,
+    user.google?.imageUrl,
+    user.avatar?.url,
+    user.profile?.avatarUrl,
+    user.profile?.picture,
+    user.photos?.[0]?.value,
+  ];
+
+  return candidates.find((value) => typeof value === "string" && value.trim()) || "";
+};
+
+export const normalizeAuthUser = (user) =>
+  user
+    ? {
+        ...user,
+        avatarUrl: getUserAvatarUrl(user),
+      }
+    : null;
+
 export function readHashNav() {
   const raw = window.location.hash.replace(/^#\/?/, "").toLowerCase();
   if (raw.startsWith("token=")) return "dashboard";

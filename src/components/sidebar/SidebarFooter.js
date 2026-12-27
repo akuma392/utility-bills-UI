@@ -5,6 +5,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { getUserAvatarUrl } from "../../util/utils";
 
 export default function SidebarFooter({
   isCompact,
@@ -16,7 +17,7 @@ export default function SidebarFooter({
 }) {
   const { user, logout } = useAuth();
   const avatarSrc =
-    user?.avatarUrl ||
+    getUserAvatarUrl(user) ||
     `https://ui-avatars.com/api/?name=${encodeURIComponent(
       user?.name || "User",
     )}&background=4f46e5&color=fff`;
@@ -33,6 +34,7 @@ export default function SidebarFooter({
             <img
               src={avatarSrc}
               alt={user?.name || "User"}
+              referrerPolicy="no-referrer"
               className="h-7 w-7 shrink-0 rounded-full object-cover"
             />
             {!isCompact && (

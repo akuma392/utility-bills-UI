@@ -1,6 +1,7 @@
 import { LogOut, Menu, Moon, Plus, Search, Sun, User } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
+import { getUserAvatarUrl } from "../../util/utils";
 
 export default function TopBar({
   searchQuery,
@@ -12,6 +13,7 @@ export default function TopBar({
 }) {
   const { user, isAuthenticated, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
+  const avatarUrl = getUserAvatarUrl(user);
 
   return (
     <header
@@ -89,10 +91,11 @@ export default function TopBar({
               onClick={onOpenProfile}
               className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 shadow-sm transition-all duration-150 hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700 active:scale-95 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-cyan-400 dark:hover:bg-slate-800 sm:px-3"
             >
-              {user?.avatarUrl ? (
+              {avatarUrl ? (
                 <img
-                  src={user.avatarUrl}
+                  src={avatarUrl}
                   alt={user.name}
+                  referrerPolicy="no-referrer"
                   className="h-5 w-5 rounded-full object-cover"
                 />
               ) : (

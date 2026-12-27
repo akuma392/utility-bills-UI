@@ -2,19 +2,25 @@ import { useEffect, useState } from "react";
 import { authApi, profileApi } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import MonthlySpendingChart from "./MonthlySpendingChart";
-import { compressAvatarFile } from "../../util/utils";
+import {
+  compressAvatarFile,
+  getUserAvatarUrl,
+  normalizeAuthUser,
+} from "../../util/utils";
 
 export default function ProfileView() {
   const { user, setUser } = useAuth();
   const [name, setName] = useState(user?.name || "");
-  const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || "");
+  const [avatarUrl, setAvatarUrl] = useState(
+    normalizeAuthUser(user)?.avatarUrl || "",
+  );
   const [monthlyBills, setMonthlyBills] = useState([]);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
     setName(user?.name || "");
-    setAvatarUrl(user?.avatarUrl || "");
+    setAvatarUrl(normalizeAuthUser(user)?.avatarUrl || "");
   }, [user]);
 
   useEffect(() => {
@@ -22,14 +28,19 @@ export default function ProfileView() {
       .getProfile()
       .then((res) => {
         setName(res.profile?.name || "");
-        setAvatarUrl(res.profile?.avatarUrl || "");
+        setAvatarUrl(
+          getUserAvatarUrl(res.profile) ||
+            getUserAvatarUrl(res.user) ||
+            getUserAvatarUrl(user) ||
+            ""
+        );
         const rows = res.monthlyBills || res.profile?.monthlySpending || [];
         setMonthlyBills(rows);
       })
       .catch(() => {
         setMonthlyBills(user?.monthlySpending || []);
       });
-  }, [user?.monthlySpending]);
+  }, [user]);
 
   const handleFile = async (e) => {
     const file = e.target.files?.[0];
@@ -51,7 +62,7 @@ export default function ProfileView() {
     setMessage("");
     try {
       const res = await authApi.updateProfile({ name, avatarUrl });
-      if (setUser && res.user) setUser(res.user);
+      if (setUser && res.user) setUser(normalizeAuthUser(res.user));
       setMessage("Profile updated in MongoDB.");
     } catch (err) {
       setMessage(err.message || "Update failed.");
@@ -79,6 +90,13 @@ export default function ProfileView() {
                 `https://ui-avatars.com/api/?name=${encodeURIComponent(name || "User")}&background=4f46e5&color=fff`
               }
               alt={name || "Profile"}
+              referrerPolicy="no-referrer"
+              onError={(event) => {
+                if (avatarUrl) {
+                  setAvatarUrl("");
+                  event.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(name || "User")}&background=4f46e5&color=fff`;
+                }
+              }}
               className="h-16 w-16 rounded-full border border-indigo-300 object-cover dark:border-cyan-400/40"
             />
             <div className="space-y-1.5">

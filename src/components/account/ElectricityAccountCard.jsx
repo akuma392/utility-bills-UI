@@ -172,7 +172,7 @@ export default function ElectricityAccountCard({
 
       {/* Balance, Recharge Chips & Actions */}
       <div className="mt-3.5 border-t border-slate-200 pt-3 dark:border-slate-800">
-        <div className="flex flex-nowrap items-center justify-between gap-3">
+        <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-nowrap sm:items-center sm:justify-between sm:gap-3">
           <div>
               <div className="font-mono text-2xl font-bold tracking-tight text-indigo-600 dark:text-cyan-300">
                 ₹
@@ -187,7 +187,7 @@ export default function ElectricityAccountCard({
           </div>
 
           {lastRechargeAmt !== null && (
-            <div className="whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[9px] leading-tight text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+            <div className="max-w-full break-words rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[9px] leading-tight text-slate-700 whitespace-normal sm:max-w-none sm:whitespace-nowrap dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
               <span>Last Recharge: </span>
               <strong className="font-mono">
                 ₹{Number(lastRechargeAmt).toLocaleString("en-IN")}
@@ -202,11 +202,11 @@ export default function ElectricityAccountCard({
           )}
         </div>
 
-        <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-slate-100 pt-2.5 dark:border-slate-800/80">
-          <span className="min-w-0 whitespace-nowrap text-[9px] text-slate-500 dark:text-slate-400">
+        <div className="mt-2.5 flex flex-col items-start gap-2 border-t border-slate-100 pt-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 dark:border-slate-800/80">
+          <span className="whitespace-normal text-[9px] text-slate-500 sm:whitespace-nowrap dark:text-slate-400">
               Last sync: {refreshedLabel}
             </span>
-          <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+          <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto sm:flex-nowrap sm:justify-end">
             <button
               type="button"
               disabled={isRefreshing}
