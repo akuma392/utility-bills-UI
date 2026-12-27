@@ -1,10 +1,7 @@
 import { Eye, EyeOff, Lock, ShieldCheck, X, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
-import { GOOGLE_AUTH_URL } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
-import { getBackendOrigin } from "../../util/utils";
-
-const BACKEND_ORIGIN = getBackendOrigin(GOOGLE_AUTH_URL);
+import useGoogleAuthPopup from "./useGoogleAuthPopup";
 
 export default function AuthModal({ open, initialMode = "login", onClose }) {
   const { login, signup, applySession } = useAuth();
@@ -15,6 +12,13 @@ export default function AuthModal({ open, initialMode = "login", onClose }) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const handleGooglePopup = useGoogleAuthPopup({
+    open,
+    applySession,
+    onClose,
+    setBusy,
+    setError,
+  });
 
   useEffect(() => {
     setMode(initialMode);
@@ -36,60 +40,6 @@ export default function AuthModal({ open, initialMode = "login", onClose }) {
     } finally {
       setBusy(false);
     }
-  };
-
-  const handleGooglePopup = () => {
-    setError(null);
-    setBusy(true);
-
-    const w = 500;
-    const h = 620;
-    const left = window.screenX + Math.max(0, (window.outerWidth - w) / 2);
-    const top = window.screenY + Math.max(0, (window.outerHeight - h) / 2);
-
-    const popup = window.open(
-      GOOGLE_AUTH_URL,
-      "utilitysync_google_auth",
-      `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`,
-    );
-
-    if (!popup) {
-      window.location.assign(GOOGLE_AUTH_URL);
-      return;
-    }
-
-    let settled = false;
-
-    const cleanup = () => {
-      window.removeEventListener("message", onMessage);
-      clearInterval(timer);
-    };
-
-    const onMessage = async (event) => {
-      if (event.origin !== BACKEND_ORIGIN) return;
-      const data = event.data;
-      if (!data || data.type !== "GOOGLE_AUTH_SUCCESS" || !data.token) return;
-
-      settled = true;
-      cleanup();
-      try {
-        await applySession({ token: data.token, user: data.user });
-        onClose();
-      } catch (err) {
-        setError(err.message || "Failed to finish Google sign-in");
-      } finally {
-        setBusy(false);
-      }
-    };
-
-    window.addEventListener("message", onMessage);
-
-    const timer = setInterval(() => {
-      if (popup.closed) {
-        cleanup();
-        if (!settled) setBusy(false);
-      }
-    }, 500);
   };
 
   return (
