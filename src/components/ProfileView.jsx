@@ -24,15 +24,23 @@ export default function ProfileView() {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
+    setName(user?.name || "");
+    setAvatarUrl(user?.avatarUrl || "");
+  }, [user]);
+
+  useEffect(() => {
     profileApi
       .getProfile()
       .then((res) => {
         setName(res.profile?.name || "");
         setAvatarUrl(res.profile?.avatarUrl || "");
-        setMonthlyBills(res.monthlyBills || []);
+        const rows = res.monthlyBills || res.profile?.monthlySpending || [];
+        setMonthlyBills(rows);
       })
-      .catch(() => {});
-  }, []);
+      .catch(() => {
+        setMonthlyBills(user?.monthlySpending || []);
+      });
+  }, [user?.monthlySpending]);
 
   const handleFile = async (e) => {
     const file = e.target.files?.[0];
@@ -77,52 +85,68 @@ export default function ProfileView() {
         >
           <div className="flex items-center gap-4">
             <img
-              src={avatarUrl || "https://via.placeholder.com/72?text=User"}
+              src={
+                avatarUrl ||
+                `https://ui-avatars.com/api/?name=${encodeURIComponent(name || "User")}&background=4f46e5&color=fff`
+              }
               alt={name || "Profile"}
-              className="h-16 w-16 rounded-full border border-cyan-500/40 object-cover"
+              className="h-16 w-16 rounded-full border border-indigo-300 object-cover dark:border-cyan-400/40"
             />
-            <label className="cursor-pointer rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">
-              Upload Photo
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleFile}
-                className="hidden"
-              />
-            </label>
+            <div className="space-y-1.5">
+              <label className="block cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800">
+                Upload Photo
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFile}
+                  className="hidden"
+                />
+              </label>
+              {avatarUrl && (
+                <button
+                  type="button"
+                  onClick={() => setAvatarUrl("")}
+                  className="cursor-pointer text-[11px] text-rose-600 hover:underline dark:text-rose-400"
+                >
+                  Remove
+                </button>
+              )}
+            </div>
           </div>
 
           <div>
-            <label className="block text-xs text-slate-500">Display Name</label>
+            <label className="block text-xs font-medium text-slate-600 dark:text-slate-300">
+              Display Name
+            </label>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 bg-white/85 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900/85"
+              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900/85 dark:text-white dark:focus:border-cyan-400"
             />
           </div>
 
           <div>
-            <label className="block text-xs text-slate-500">
+            <label className="block text-xs font-medium text-slate-600 dark:text-slate-300">
               Avatar URL or Data URL
             </label>
             <input
               value={avatarUrl}
               onChange={(e) => setAvatarUrl(e.target.value)}
               placeholder="https://... or data:image/jpeg;base64,..."
-              className="mt-1 w-full rounded-xl border border-slate-300 bg-white/85 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900/85"
+              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900/85 dark:text-white dark:focus:border-cyan-400"
             />
           </div>
 
-          <div className="flex items-center gap-3 md:col-span-3">
+          <div className="flex flex-wrap items-center gap-3 md:col-span-3">
             <button
               type="submit"
               disabled={saving}
-              className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-60 dark:bg-cyan-500 dark:text-slate-950"
+              className="cursor-pointer rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60 dark:bg-cyan-400 dark:text-slate-950 dark:hover:bg-cyan-300"
             >
               {saving ? "Saving..." : "Save Profile"}
             </button>
             {message && (
-              <span className="text-xs text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
                 {message}
               </span>
             )}
@@ -136,7 +160,7 @@ export default function ProfileView() {
         <h3 className="mb-3 text-base font-bold">Monthly Bills Ledger</h3>
         <table className="w-full text-left text-xs">
           <thead>
-            <tr className="border-b border-slate-300/70 dark:border-slate-700">
+            <tr className="border-b border-slate-200 dark:border-slate-700">
               <th className="py-2">Month</th>
               <th className="py-2">Electricity</th>
               <th className="py-2">LPG</th>
@@ -146,29 +170,40 @@ export default function ProfileView() {
             </tr>
           </thead>
           <tbody>
-            {monthlyBills.map((row) => (
-              <tr
-                key={row.month}
-                className="border-b border-slate-200/50 dark:border-slate-800"
-              >
-                <td className="py-2 font-mono">{row.month}</td>
-                <td className="py-2">
-                  ₹{Number(row.electricity || 0).toLocaleString("en-IN")}
-                </td>
-                <td className="py-2">
-                  ₹{Number(row.lpg || 0).toLocaleString("en-IN")}
-                </td>
-                <td className="py-2">
-                  ₹{Number(row.water || 0).toLocaleString("en-IN")}
-                </td>
-                <td className="py-2">
-                  ₹{Number(row.broadband || 0).toLocaleString("en-IN")}
-                </td>
-                <td className="py-2 font-bold">
-                  ₹{Number(row.total || 0).toLocaleString("en-IN")}
+            {monthlyBills.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="py-6 text-center text-slate-500">
+                  No monthly ledger records yet.
                 </td>
               </tr>
-            ))}
+            ) : (
+              monthlyBills.map((row) => (
+                <tr
+                  key={row.month}
+                  className="border-b border-slate-200/60 dark:border-slate-800"
+                >
+                  <td className="py-2 font-mono">{row.month}</td>
+                  <td className="py-2">
+                    ₹{Number(row.electricity || 0).toLocaleString("en-IN")}
+                  </td>
+                  <td className="py-2">
+                    ₹{Number(row.lpg || 0).toLocaleString("en-IN")}
+                  </td>
+                  <td className="py-2">
+                    ₹{Number(row.water || 0).toLocaleString("en-IN")}
+                  </td>
+                  <td className="py-2">
+                    ₹{Number(row.broadband || 0).toLocaleString("en-IN")}
+                  </td>
+                  <td className="py-2 font-bold">
+                    ₹
+                    {Number(row.total ?? row.electricity ?? 0).toLocaleString(
+                      "en-IN",
+                    )}
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </section>

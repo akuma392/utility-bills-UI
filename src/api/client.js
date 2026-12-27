@@ -1,9 +1,9 @@
 const API_BASE_URL = (
-  process.env.REACT_APP_API_BASE_URL ||
-  "https://utility-bills-backend.onrender.com"
+  process.env.REACT_APP_API_BASE_URL || "https://utility-bills-backend.onrender.com"
 ).replace(/\/+$/, "");
 
 const TOKEN_KEY = "utilitysync_token";
+export const GOOGLE_AUTH_URL = `${API_BASE_URL}/api/auth/google`;
 
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY);
@@ -37,11 +37,6 @@ export const authApi = {
     request("/api/auth/signup", { method: "POST", body: JSON.stringify(body) }),
   login: (body) =>
     request("/api/auth/login", { method: "POST", body: JSON.stringify(body) }),
-  googleLogin: (idToken) =>
-    request("/api/auth/google", {
-      method: "POST",
-      body: JSON.stringify({ idToken }),
-    }),
   me: () => request("/api/auth/me"),
   updateProfile: (body) =>
     request("/api/auth/profile", { method: "PATCH", body: JSON.stringify(body) }),

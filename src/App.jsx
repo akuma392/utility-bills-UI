@@ -1,4 +1,3 @@
-import { GoogleOAuthProvider } from "@react-oauth/google";
 import {
   BarChart3,
   History,
@@ -11,6 +10,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import AddAccountModal from "./components/AddAccountModal";
 import AuthModal from "./components/AuthModal";
 import ElectricityAccountCard from "./components/ElectricityAccountCard";
+import Footer from "./components/Footer";
 import HistoryDrawer from "./components/HistoryDrawer";
 import MonthlySpendingChart from "./components/MonthlySpendingChart";
 import OtherUtilitiesSection from "./components/OtherUtilitiesSection";
@@ -39,7 +39,23 @@ const VALID_NAVS = new Set([
 
 function readHashNav() {
   const raw = window.location.hash.replace(/^#\/?/, "").toLowerCase();
+  if (raw.startsWith("token=")) return "dashboard";
   return VALID_NAVS.has(raw) ? raw : "dashboard";
+}
+
+function readAuthQueryError() {
+  const params = new URLSearchParams(window.location.search);
+  const authStatus = params.get("auth");
+  if (!authStatus || authStatus === "success") return null;
+
+  const messages = {
+    google_failed: "Google sign-in could not be completed. Please try again.",
+    google_invalid_state: "Google sign-in session expired. Please retry.",
+    google_missing_id_token: "Google did not return a verified identity token.",
+    google_not_configured: "Google OAuth is not configured on the server.",
+  };
+
+  return messages[authStatus] || "Authentication failed. Please try again.";
 }
 
 function DashboardShell() {
@@ -50,7 +66,11 @@ function DashboardShell() {
   const [activeNav, setActiveNav] = useState(readHashNav);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [authModal, setAuthModal] = useState({ open: false, mode: "login" });
+  const [authBannerError, setAuthBannerError] = useState(() =>
+    readAuthQueryError(),
+  );
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [addModalType, setAddModalType] = useState("electricity");
   const [historyAccount, setHistoryAccount] = useState(null);
@@ -58,22 +78,68 @@ function DashboardShell() {
 
   const navigateTo = useCallback(
     (nav) => {
-      if (nav === "profile" && !isAuthenticated) {
+      if (
+        !isAuthenticated &&
+        [
+          "profile",
+          "history",
+          "analytics",
+          "settings",
+          "electricity",
+          "lpg",
+          "water",
+          "broadband",
+        ].includes(nav)
+      ) {
         setAuthModal({ open: true, mode: "login" });
         return;
       }
+
       setActiveNav(nav);
       const nextHash = nav === "dashboard" ? "" : `#${nav}`;
       if (window.location.hash !== nextHash) {
         window.history.replaceState(
           null,
           "",
-          nextHash || window.location.pathname,
+          `${window.location.pathname}${window.location.search}${nextHash}`,
         );
       }
     },
     [isAuthenticated],
   );
+
+  useEffect(() => {
+    if (!authBannerError) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("auth")) {
+      params.delete("auth");
+      const nextSearch = params.toString();
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`,
+      );
+    }
+  }, [authBannerError]);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      setAuthBannerError(null);
+    } else if (
+      [
+        "profile",
+        "history",
+        "analytics",
+        "settings",
+        "electricity",
+        "lpg",
+        "water",
+        "broadband",
+      ].includes(activeNav)
+    ) {
+      setActiveNav("dashboard");
+    }
+  }, [isAuthenticated, activeNav]);
 
   useEffect(() => {
     const onHashChange = () => setActiveNav(readHashNav());
@@ -116,7 +182,6 @@ function DashboardShell() {
     return accounts
       .filter((a) => a.utilityType === "electricity")
       .filter((a) => {
-        if (activeNav === "electricity" && !q) return true;
         if (!q) return true;
         return (
           String(a.accountNumber).toLowerCase().includes(q) ||
@@ -128,7 +193,7 @@ function DashboardShell() {
             .includes(q)
         );
       });
-  }, [accounts, searchQuery, activeNav]);
+  }, [accounts, searchQuery]);
 
   const handleAddClick = (type = "electricity") => {
     if (!isAuthenticated) {
@@ -168,12 +233,14 @@ function DashboardShell() {
           queue={queue}
           electricityCount={isAuthenticated ? electricityAccounts.length : 0}
           isAuthenticated={isAuthenticated}
+          onOpenAuth={(mode) => setAuthModal({ open: true, mode })}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+          showUserFooter={activeNav === "profile" || !isDark}
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
             onOpenAddModal={() => handleAddClick("electricity")}
             onOpenAuth={(mode) => setAuthModal({ open: true, mode })}
             onOpenProfile={() => navigateTo("profile")}
@@ -181,13 +248,60 @@ function DashboardShell() {
             health={backendHealth}
           />
 
+          <div className="border-b border-slate-200/80 bg-white/70 px-4 py-2 dark:border-slate-800/80 dark:bg-slate-950/50 sm:px-6">
+            <div className="mx-auto flex max-w-7xl items-center justify-between gap-2">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                  backendHealth?.online
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/35 dark:bg-emerald-500/10 dark:text-emerald-300"
+                    : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-300"
+                }`}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    backendHealth?.checking
+                      ? "animate-pulse bg-sky-500"
+                      : backendHealth?.online
+                        ? "bg-emerald-500"
+                        : "bg-amber-500"
+                  }`}
+                />
+                <span>
+                  {backendHealth?.checking
+                    ? "Checking..."
+                    : backendHealth?.online
+                      ? backendHealth?.mongo === "UP"
+                        ? "Connected · Online"
+                        : "Connected · Online (Cache)"
+                      : "Waking / Offline"}
+                </span>
+              </span>
+              <span className="text-[11px] text-slate-400">
+                MongoDB: {backendHealth?.mongo || "UNKNOWN"}
+              </span>
+            </div>
+          </div>
+
           <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6">
+            {authBannerError && (
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-2.5 text-xs font-medium text-rose-600 dark:text-rose-300">
+                <span>{authBannerError}</span>
+                <button
+                  type="button"
+                  onClick={() => setAuthBannerError(null)}
+                  className="cursor-pointer underline"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+
             {!isAuthenticated ? (
               <>
                 <section className="glass-card rounded-2xl p-6 sm:p-8">
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="max-w-2xl space-y-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-cyan-500/15 dark:text-cyan-300">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:border-cyan-400/30 dark:bg-cyan-500/15 dark:text-cyan-300">
                         <Zap className="h-3.5 w-3.5" /> SBPDCL Cache-First
                         Tracker
                       </span>
@@ -205,7 +319,7 @@ function DashboardShell() {
                       onClick={() =>
                         setAuthModal({ open: true, mode: "login" })
                       }
-                      className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-95 dark:bg-cyan-500 dark:text-slate-950 dark:hover:bg-cyan-400"
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-95 dark:bg-cyan-400 dark:text-slate-950 dark:hover:bg-cyan-300"
                     >
                       <Lock className="h-4 w-4" />
                       Login to Add Account
@@ -213,7 +327,7 @@ function DashboardShell() {
                   </div>
 
                   <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-                    <div className="rounded-xl border border-slate-200/90 p-4 dark:border-slate-800">
+                    <div className="rounded-xl border border-slate-200/90 bg-white/70 p-4 dark:border-slate-800 dark:bg-slate-900/50">
                       <ShieldCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
                       <div className="mt-2 text-sm font-semibold">
                         6-Hour DB Cache
@@ -223,7 +337,7 @@ function DashboardShell() {
                         when stale.
                       </p>
                     </div>
-                    <div className="rounded-xl border border-slate-200/90 p-4 dark:border-slate-800">
+                    <div className="rounded-xl border border-slate-200/90 bg-white/70 p-4 dark:border-slate-800 dark:bg-slate-900/50">
                       <Zap className="h-5 w-5 text-indigo-600 dark:text-cyan-400" />
                       <div className="mt-2 text-sm font-semibold">
                         Multi-CA Meters
@@ -233,7 +347,7 @@ function DashboardShell() {
                         refresh controls.
                       </p>
                     </div>
-                    <div className="rounded-xl border border-slate-200/90 p-4 dark:border-slate-800">
+                    <div className="rounded-xl border border-slate-200/90 bg-white/70 p-4 dark:border-slate-800 dark:bg-slate-900/50">
                       <Lock className="h-5 w-5 text-amber-600 dark:text-amber-400" />
                       <div className="mt-2 text-sm font-semibold">
                         Unified Profile
@@ -303,20 +417,28 @@ function DashboardShell() {
               </section>
             ) : (
               <>
-                <div className="flex flex-wrap items-end justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h1 className="text-2xl font-bold tracking-tight">
                       Home Utility Tracker
                     </h1>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
                       {lastSyncedAt
-                        ? `Last synced: ${lastSyncedAt.toLocaleTimeString([], {
+                        ? `Live utility meters and bill cycles · Synced ${lastSyncedAt.toLocaleTimeString([], {
                             hour: "2-digit",
                             minute: "2-digit",
                           })}`
                         : "Live utility meters and bill cycles"}
                     </p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={handleSyncAll}
+                    disabled={syncingAll}
+                    className="cursor-pointer rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 disabled:opacity-60 dark:border-cyan-500/35 dark:bg-slate-900/90 dark:text-cyan-200 dark:hover:border-cyan-400"
+                  >
+                    {syncingAll ? "Syncing..." : "Sync All"}
+                  </button>
                 </div>
 
                 <SummaryStrip
@@ -332,13 +454,23 @@ function DashboardShell() {
                 )}
 
                 <section className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-base font-bold">
-                      Electricity Accounts (SBPDCL)
-                    </h2>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
-                      {electricityAccounts.length} active
-                    </span>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-base font-bold">
+                        Electricity Accounts (SBPDCL)
+                      </h2>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                        {electricityAccounts.length} active
+                      </span>
+                    </div>
+                    <div className="relative w-full sm:w-72">
+                      <input
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search accounts, CA, name..."
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900/90 dark:text-white dark:focus:border-cyan-400"
+                      />
+                    </div>
                   </div>
 
                   {loading && electricityAccounts.length === 0 ? (
@@ -358,7 +490,7 @@ function DashboardShell() {
                       <button
                         type="button"
                         onClick={() => handleAddClick("electricity")}
-                        className="mt-3 cursor-pointer rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-cyan-500 dark:text-slate-950"
+                        className="mt-3 cursor-pointer rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-cyan-400 dark:text-slate-950 dark:hover:bg-cyan-300"
                       >
                         + Add SBPDCL Account
                       </button>
@@ -389,6 +521,7 @@ function DashboardShell() {
               </>
             )}
           </main>
+          <Footer />
         </div>
       </div>
 
@@ -414,14 +547,11 @@ function DashboardShell() {
 }
 
 export default function App() {
-  const googleClientId = process.env.REACT_APP_GOOGLE_CLIENT_ID || "";
   return (
-    <GoogleOAuthProvider clientId={googleClientId}>
-      <ThemeProvider>
-        <AuthProvider>
-          <DashboardShell />
-        </AuthProvider>
-      </ThemeProvider>
-    </GoogleOAuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <DashboardShell />
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

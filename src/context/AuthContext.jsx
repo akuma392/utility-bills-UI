@@ -9,16 +9,49 @@ import { authApi, getToken, setToken } from "../api/client";
 
 const AuthContext = createContext(null);
 
+function consumeHashAuth() {
+  const hash = window.location.hash || "";
+  if (!hash.startsWith("#")) return null;
+
+  const params = new URLSearchParams(hash.slice(1));
+  const token = params.get("token");
+  if (!token) return null;
+
+  let user = null;
+  const rawUser = params.get("user");
+  if (rawUser) {
+    try {
+      user = JSON.parse(decodeURIComponent(rawUser));
+    } catch {
+      user = null;
+    }
+  }
+
+  setToken(token);
+  window.history.replaceState(
+    null,
+    "",
+    window.location.pathname + window.location.search,
+  );
+  return { token, user };
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const loadMe = useCallback(async () => {
+    const fromHash = consumeHashAuth();
+    if (fromHash?.user) {
+      setUser(fromHash.user);
+    }
+
     if (!getToken()) {
       setUser(null);
       setLoading(false);
       return;
     }
+
     try {
       const data = await authApi.me();
       setUser(data.user || null);
@@ -48,12 +81,16 @@ export function AuthProvider({ children }) {
     return data;
   };
 
-  const loginWithGoogle = async (idToken) => {
-    const data = await authApi.googleLogin(idToken);
-    setToken(data.token);
-    setUser(data.user);
-    return data;
-  };
+  const applySession = useCallback(async (payload) => {
+    if (!payload?.token) return;
+    setToken(payload.token);
+    if (payload.user) {
+      setUser(payload.user);
+      return;
+    }
+    const me = await authApi.me();
+    setUser(me.user || null);
+  }, []);
 
   const logout = () => {
     setToken(null);
@@ -68,7 +105,7 @@ export function AuthProvider({ children }) {
         loading,
         login,
         signup,
-        loginWithGoogle,
+        applySession,
         logout,
         isAuthenticated: Boolean(user),
       }}
