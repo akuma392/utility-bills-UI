@@ -64,43 +64,65 @@ export function useUtilityDashboard(enabled) {
         throw new Error(res.error || "Invalid account number");
       }
 
-      for (let attempt = 0; attempt < 15; attempt += 1) {
-        const latestAccounts = await fetchDashboard({
-          force: false,
-          silent: true,
-        });
-        const account = latestAccounts.find(
-          (item) =>
-            String(item.accountNumber) ===
-            String(payload.accountNumber),
-        );
-        if (
-          ["invalid", "failed", "error"].includes(
-            String(account?.status || "").toLowerCase(),
-          )
-        ) {
-          throw new Error(
-            account?.error ||
-              "Invalid account number or meter data could not be verified.",
-          );
-        }
-        const hasFetchedData = Boolean(
-          account?.data?.consumerName ||
-            account?.data?.connectionStatus ||
-            account?.fetchedAt ||
-            account?.fetchedAtReadable ||
-            account?.status === "ready",
-        );
+      const mongoAccount = res?.account || null;
+      const snapshot = res?.snapshot || null;
+      const responseAccount = snapshot
+        ? {
+            accountId: snapshot.accountId || mongoAccount?._id,
+            utilityType: snapshot.utilityType || mongoAccount?.utilityType || payload.utilityType,
+            provider: snapshot.provider || mongoAccount?.provider || payload.provider,
+            accountNumber: snapshot.accountNumber || mongoAccount?.accountNumber || payload.accountNumber,
+            label: snapshot.label || mongoAccount?.label,
+            data: snapshot.data || {},
+            fetchedAt: snapshot.fetchedAt,
+            fetchedAtReadable: snapshot.fetchedAtReadable,
+            cacheExpiresAt: snapshot.cacheExpiresAt,
+            cacheExpiresAtReadable: snapshot.cacheExpiresAtReadable,
+            isStale: snapshot.isStale,
+            dataStatus: snapshot.dataStatus,
+            source: snapshot.source,
+            sourceLabel: snapshot.sourceLabel,
+            status: snapshot.status || snapshot.dataStatus || "ready",
+            lastError: snapshot.lastError,
+          }
+        : res?.accountId
+          ? {
+              accountId: res.accountId,
+              accountNumber: res.accountNumber || payload.accountNumber,
+              utilityType: res.utilityType || payload.utilityType,
+              provider: res.provider || payload.provider,
+              label: res.label,
+              data: res.data || {},
+              status: res.status || "ready",
+            }
+          : mongoAccount
+            ? {
+                accountId: mongoAccount._id,
+                accountNumber: mongoAccount.accountNumber,
+                utilityType: mongoAccount.utilityType,
+                provider: mongoAccount.provider,
+                label: mongoAccount.label,
+                data: {},
+                status: mongoAccount.cacheStatus || "ready",
+              }
+            : null;
 
-        if (account && hasFetchedData) {
-          return { ...res, account };
-        }
-        await new Promise((resolve) => window.setTimeout(resolve, 2000));
+      if (responseAccount) {
+        setAccounts((prev) => {
+          const accountId = responseAccount.accountId;
+          const index = prev.findIndex(
+            (account) => account.accountId === accountId,
+          );
+          if (index === -1) return [...prev, responseAccount];
+          return prev.map((account) =>
+            account.accountId === accountId ? responseAccount : account,
+          );
+        });
+        return { ...res, account: responseAccount };
       }
 
-      throw new Error(
-        "Account could not be verified. Please check the CA number and try again.",
-      );
+      await fetchDashboard({ force: false, silent: true });
+      return res;
     } finally {
       setAddingAccount(false);
       setLoading(false);
@@ -131,6 +153,22 @@ export function useUtilityDashboard(enabled) {
         next.delete(accountId);
         return next;
       });
+    }
+  }, []);
+
+  const deleteAccount = useCallback(async (accountId) => {
+    setError(null);
+    try {
+      const res = await utilitiesApi.deleteAccount(accountId);
+      if (res?.removed) {
+        setAccounts((prev) =>
+          prev.filter((account) => account.accountId !== accountId),
+        );
+      }
+      return res;
+    } catch (err) {
+      setError(err.message || "Could not delete account.");
+      throw err;
     }
   }, []);
 
@@ -187,6 +225,7 @@ export function useUtilityDashboard(enabled) {
     lastSyncedAt,
     fetchDashboard,
     addAccount,
+    deleteAccount,
     refreshAccount,
     syncAllAccounts,
   };

@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { Check, Copy, RefreshCw } from "lucide-react";
+import { Check, Copy, RefreshCw, Trash2 } from "lucide-react";
 
 export default function ElectricityAccountCard({
   account,
   isRefreshing,
+  isDeleting,
   onRefresh,
+  onDelete,
   onOpenHistory,
 }) {
   const [copiedCa, setCopiedCa] = useState(false);
@@ -231,6 +233,18 @@ export default function ElectricityAccountCard({
               className="cursor-pointer rounded-lg bg-indigo-600 px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-indigo-700 dark:bg-cyan-400 dark:text-slate-950 dark:hover:bg-cyan-300"
             >
               Pay Bill
+            </button>
+            <button
+              type="button"
+              disabled={isDeleting}
+              onClick={() => {
+                if (typeof onDelete === "function") onDelete(account);
+              }}
+              className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-rose-200 bg-white p-1.5 text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-rose-500/35 dark:bg-slate-900 dark:text-rose-400 dark:hover:bg-rose-500/10"
+              title="Delete account"
+              aria-label={`Delete account ${account.accountNumber}`}
+            >
+              <Trash2 className={`h-3.5 w-3.5 ${isDeleting ? "animate-pulse" : ""}`} />
             </button>
           </div>
         </div>

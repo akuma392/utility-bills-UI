@@ -15,10 +15,25 @@ export default function AddAccountModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
+  const resetForm = () => {
     setUtilityType(defaultType);
+    setProvider("sbpdcl");
+    setAccountNumber("");
+    setLabel("");
+    setSubmitting(false);
     setError(null);
+  };
+
+  useEffect(() => {
+    if (!open) resetForm();
+    else setError(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [defaultType, open]);
+
+  const handleClose = () => {
+    resetForm();
+    onClose();
+  };
 
   if (!open) return null;
 
@@ -29,19 +44,18 @@ export default function AddAccountModal({
     if (!supported) return;
     setError(null);
     setSubmitting(true);
+    const payload = {
+      utilityType,
+      provider,
+      accountNumber: accountNumber.trim(),
+      label: label.trim() || undefined,
+    };
+
     Promise.resolve(
-      onSubmit({
-        utilityType,
-        provider,
-        accountNumber: accountNumber.trim(),
-        label: label.trim() || undefined,
-      }),
-    ).catch((err) => {
-      setError(err.message || "Could not add account");
-      setSubmitting(false);
-    });
-    setAccountNumber("");
-    setLabel("");
+      onSubmit(payload),
+    ).finally(resetForm);
+
+    resetForm();
     onClose();
   };
 
@@ -51,7 +65,7 @@ export default function AddAccountModal({
         <div className="flex items-center justify-between">
           <h3 className="text-base font-bold">Add Utility Account</h3>
           <button
-            onClick={onClose}
+            onClick={handleClose}
             className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <X className="h-4 w-4" />
@@ -110,7 +124,7 @@ export default function AddAccountModal({
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold dark:border-slate-700"
             >
               Cancel

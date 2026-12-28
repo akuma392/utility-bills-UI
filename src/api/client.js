@@ -54,6 +54,10 @@ export const utilitiesApi = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  deleteAccount: (accountId) =>
+    request(`/api/utilities/accounts/${encodeURIComponent(accountId)}`, {
+      method: "DELETE",
+    }),
   refreshAccount: (accountId) =>
     request(`/api/utilities/accounts/${accountId}/refresh`, {
       method: "POST",
