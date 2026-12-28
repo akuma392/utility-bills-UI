@@ -2,6 +2,7 @@ import {
   BarChart3,
   History,
   Lock,
+  RefreshCw,
   Settings,
   ShieldCheck,
   Zap,
@@ -41,6 +42,7 @@ function DashboardShell() {
   );
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [addModalType, setAddModalType] = useState("electricity");
+  const [accountAddStatus, setAccountAddStatus] = useState(null);
   const [historyAccount, setHistoryAccount] = useState(null);
   const [spendingSeries, setSpendingSeries] = useState([]);
 
@@ -123,6 +125,7 @@ function DashboardShell() {
     syncingAll,
     refreshingIds,
     error,
+    addingAccount,
     addAccount,
     refreshAccount,
     syncAllAccounts,
@@ -168,6 +171,31 @@ function DashboardShell() {
     }
     setAddModalType(type);
     setAddModalOpen(true);
+  };
+
+  const handleAddAccount = async (payload) => {
+    setAddModalOpen(false);
+    navigateTo("dashboard");
+    setAccountAddStatus({
+      type: "loading",
+      message: `Adding CA ${payload.accountNumber} and fetching live meter data...`,
+    });
+
+    try {
+      const res = await addAccount(payload);
+      setAccountAddStatus({
+        type: "success",
+        message: `CA ${res.account?.accountNumber || payload.accountNumber} added successfully.`,
+      });
+      window.setTimeout(() => setAccountAddStatus(null), 5000);
+    } catch (err) {
+      setAccountAddStatus({
+        type: "invalid",
+        message:
+          err.message ||
+          "Invalid account number or meter data could not be verified.",
+      });
+    }
   };
 
   const handleSyncAll = async () => {
@@ -417,6 +445,19 @@ function DashboardShell() {
                   </div>
                 )}
 
+                {accountAddStatus?.type === "loading" && (
+                  <div className="flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs font-semibold text-indigo-700 dark:border-cyan-400/30 dark:bg-cyan-500/10 dark:text-cyan-300">
+                    <RefreshCw className="h-4 w-4 animate-spin" />
+                    <span>{accountAddStatus.message}</span>
+                  </div>
+                )}
+
+                {accountAddStatus?.type === "success" && (
+                  <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                    {accountAddStatus.message}
+                  </div>
+                )}
+
                 <section className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
@@ -437,7 +478,8 @@ function DashboardShell() {
                     </div>
                   </div>
 
-                  {loading && electricityAccounts.length === 0 ? (
+                  {(loading && electricityAccounts.length === 0) ||
+                  addingAccount ? (
                     <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                       {[0, 1].map((n) => (
                         <div
@@ -499,8 +541,48 @@ function DashboardShell() {
         open={addModalOpen}
         defaultType={addModalType}
         onClose={() => setAddModalOpen(false)}
-        onSubmit={addAccount}
+        onSubmit={handleAddAccount}
       />
+
+      {accountAddStatus?.type === "invalid" && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm">
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="invalid-account-title"
+            className="glass-card w-full max-w-sm rounded-2xl border border-rose-500/30 p-5 shadow-2xl"
+          >
+            <h3
+              id="invalid-account-title"
+              className="text-base font-bold text-rose-600 dark:text-rose-400"
+            >
+              Invalid Account Number
+            </h3>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+              {accountAddStatus.message}
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setAccountAddStatus(null)}
+                className="cursor-pointer rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold dark:border-slate-700"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAccountAddStatus(null);
+                  handleAddClick("electricity");
+                }}
+                className="cursor-pointer rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white dark:bg-cyan-400 dark:text-slate-950"
+              >
+                Try Again
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <HistoryDrawer
         account={historyAccount}

@@ -27,23 +27,22 @@ export default function AddAccountModal({
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!supported) return;
-    setSubmitting(true);
     setError(null);
-    try {
-      await onSubmit({
+    setSubmitting(true);
+    Promise.resolve(
+      onSubmit({
         utilityType,
         provider,
         accountNumber: accountNumber.trim(),
         label: label.trim() || undefined,
-      });
-      setAccountNumber("");
-      setLabel("");
-      onClose();
-    } catch (err) {
+      }),
+    ).catch((err) => {
       setError(err.message || "Could not add account");
-    } finally {
       setSubmitting(false);
-    }
+    });
+    setAccountNumber("");
+    setLabel("");
+    onClose();
   };
 
   return (

@@ -6,6 +6,7 @@ export function useUtilityDashboard(enabled) {
   const [queue, setQueue] = useState({ pending: 0, size: 0, inflightCount: 0 });
   const [health] = useState({ status: "ok", mongo: "UP" });
   const [loading, setLoading] = useState(false);
+  const [addingAccount, setAddingAccount] = useState(false);
   const [syncingAll, setSyncingAll] = useState(false);
   const [refreshingIds, setRefreshingIds] = useState(() => new Set());
   const [error, setError] = useState(null);
@@ -28,14 +29,12 @@ export function useUtilityDashboard(enabled) {
         setQueue(accRes.queue || { pending: 0, size: 0, inflightCount: 0 });
         setLastSyncedAt(new Date());
 
-        return nextAccounts.some((a) =>
-          ["queued", "refreshing", "stale_refreshing"].includes(a.status)
-        );
+        return nextAccounts;
       } catch (err) {
         setError(err.message || "Failed to load utility accounts");
-        return false;
+        return [];
       } finally {
-        setLoading(false);
+        if (!silent) setLoading(false);
         setSyncingAll(false);
       }
     },
@@ -56,9 +55,56 @@ export function useUtilityDashboard(enabled) {
   }, [enabled, fetchDashboard]);
 
   const addAccount = async (payload) => {
-    const res = await utilitiesApi.addAccount(payload);
-    await fetchDashboard({ force: false, silent: true });
-    return res;
+    setAddingAccount(true);
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await utilitiesApi.addAccount(payload);
+      if (res?.error || res?.valid === false) {
+        throw new Error(res.error || "Invalid account number");
+      }
+
+      for (let attempt = 0; attempt < 15; attempt += 1) {
+        const latestAccounts = await fetchDashboard({
+          force: false,
+          silent: true,
+        });
+        const account = latestAccounts.find(
+          (item) =>
+            String(item.accountNumber) ===
+            String(payload.accountNumber),
+        );
+        if (
+          ["invalid", "failed", "error"].includes(
+            String(account?.status || "").toLowerCase(),
+          )
+        ) {
+          throw new Error(
+            account?.error ||
+              "Invalid account number or meter data could not be verified.",
+          );
+        }
+        const hasFetchedData = Boolean(
+          account?.data?.consumerName ||
+            account?.data?.connectionStatus ||
+            account?.fetchedAt ||
+            account?.fetchedAtReadable ||
+            account?.status === "ready",
+        );
+
+        if (account && hasFetchedData) {
+          return { ...res, account };
+        }
+        await new Promise((resolve) => window.setTimeout(resolve, 2000));
+      }
+
+      throw new Error(
+        "Account could not be verified. Please check the CA number and try again.",
+      );
+    } finally {
+      setAddingAccount(false);
+      setLoading(false);
+    }
   };
 
   const refreshAccount = useCallback(async (accountId) => {
@@ -134,6 +180,7 @@ export function useUtilityDashboard(enabled) {
     health,
     summary,
     loading,
+    addingAccount,
     syncingAll,
     refreshingIds,
     error,
