@@ -1,11 +1,9 @@
-import { LogOut, Menu, Moon, Plus, Search, Sun, User } from "lucide-react";
+import { LogOut, Menu, Moon, Plus, Sun, User } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 import { getUserAvatarUrl } from "../../util/utils";
 
 export default function TopBar({
-  searchQuery,
-  onSearchChange,
   onOpenAddModal,
   onOpenAuth,
   onOpenProfile,
@@ -30,17 +28,6 @@ export default function TopBar({
           <Menu className="h-4 w-4" />
         </button>
 
-        {isAuthenticated && (
-          <div className="relative hidden w-56 md:block lg:w-64">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Search accounts, CA, name..."
-              className="w-full rounded-xl border border-slate-300 bg-slate-50 py-1.5 pl-9 pr-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/15 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:focus:border-cyan-400"
-            />
-          </div>
-        )}
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
