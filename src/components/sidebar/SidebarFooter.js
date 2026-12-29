@@ -63,6 +63,38 @@ export default function SidebarFooter({
       )}
 
       <div
+        className={`flex items-center gap-2 px-2.5 ${
+          isCompact ? "justify-center" : ""
+        }`}
+        title={
+          health?.checking
+            ? "Checking connection"
+            : health?.online
+              ? "Connected"
+              : "Offline / Waking"
+        }
+      >
+        <span
+          className={`h-2 w-2 shrink-0 rounded-full ${
+            health?.checking
+              ? "animate-pulse bg-sky-500"
+              : health?.online
+                ? "bg-emerald-500"
+                : "bg-amber-500"
+          }`}
+        />
+        {!isCompact && (
+          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
+            {health?.checking
+              ? "Checking connection..."
+              : health?.online
+                ? "Connected"
+                : "Offline / Waking"}
+          </span>
+        )}
+      </div>
+
+      <div
         className={`flex items-center ${
           isCompact ? "flex-col gap-1.5" : "justify-between gap-2"
         }`}

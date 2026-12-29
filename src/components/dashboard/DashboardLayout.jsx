@@ -91,40 +91,6 @@ export default function DashboardLayout({ state, actions }) {
             onOpenMobileSidebar={() => setMobileOpen(true)}
           />
 
-          <div className="border-b border-slate-200/80 bg-white/70 px-4 py-2 dark:border-slate-800/80 dark:bg-slate-950/50 sm:px-6">
-            <div className="mx-auto flex max-w-7xl items-center justify-between gap-2">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                  backendHealth?.online
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/35 dark:bg-emerald-500/10 dark:text-emerald-300"
-                    : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-300"
-                }`}
-              >
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    backendHealth?.checking
-                      ? "animate-pulse bg-sky-500"
-                      : backendHealth?.online
-                        ? "bg-emerald-500"
-                        : "bg-amber-500"
-                  }`}
-                />
-                <span>
-                  {backendHealth?.checking
-                    ? "Checking..."
-                    : backendHealth?.online
-                      ? backendHealth?.mongo === "UP"
-                        ? "Connected · Online"
-                        : "Connected · Online (Cache)"
-                      : "Waking / Offline"}
-                </span>
-              </span>
-              <span className="text-[11px] text-slate-400">
-                MongoDB: {backendHealth?.mongo || "UNKNOWN"}
-              </span>
-            </div>
-          </div>
-
           <DashboardContent
             view={{
               authBannerError,

@@ -16,7 +16,6 @@ export default function MonthlySpendingChart({ series = [] }) {
 
   const rows = normalizeMonthlySeries(series);
 
-  const elecColor = isDark ? "#22d3ee" : "#4f46e5";
   const totalColor = "#10b981";
   const labelColor = isDark ? "#cbd5e1" : "#475569";
 
@@ -31,18 +30,9 @@ export default function MonthlySpendingChart({ series = [] }) {
             <span className="inline-flex items-center gap-1.5">
               <span
                 className="h-2.5 w-2.5 rounded-sm"
-                style={{ backgroundColor: elecColor }}
-              />
-              {isDark
-                ? "Electricity (Cyan #22D3EE)"
-                : "Electricity (Indigo #4F46E5)"}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span
-                className="h-2.5 w-2.5 rounded-sm"
                 style={{ backgroundColor: totalColor }}
               />
-              Total Spending (Emerald #10B981)
+              Monthly total
             </span>
           </div>
         </div>
@@ -101,26 +91,8 @@ export default function MonthlySpendingChart({ series = [] }) {
                 ]}
               />
               <Bar
-                dataKey="electricity"
-                name="Electricity"
-                fill={elecColor}
-                radius={[6, 6, 0, 0]}
-                barSize={24}
-                maxBarSize={28}
-              >
-                <LabelList
-                  dataKey="electricity"
-                  position="top"
-                  fill={labelColor}
-                  fontSize={11}
-                  formatter={(v) =>
-                    `₹${Number(v || 0).toLocaleString("en-IN")}`
-                  }
-                />
-              </Bar>
-              <Bar
                 dataKey="total"
-                name="Total Spending"
+                name="Monthly total"
                 fill={totalColor}
                 radius={[6, 6, 0, 0]}
                 barSize={24}

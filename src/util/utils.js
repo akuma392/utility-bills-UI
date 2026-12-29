@@ -6,6 +6,20 @@ export const formatINR = (value) =>
     maximumFractionDigits: 2,
   })}`;
 
+export const getRechargeTimestamp = (value) => {
+  if (!value) return 0;
+  const timestamp = Date.parse(
+    typeof value === "string" ? value.replace(" ", "T") : value,
+  );
+  return Number.isNaN(timestamp) ? 0 : timestamp;
+};
+
+export const formatRechargeDate = (value) => {
+  if (!value) return "—";
+  const timestamp = getRechargeTimestamp(value);
+  return timestamp ? new Date(timestamp).toLocaleString("en-IN") : value;
+};
+
 export async function compressAvatarFile(file, maxSize = 256, quality = 0.82) {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height));

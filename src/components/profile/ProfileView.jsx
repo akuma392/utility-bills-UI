@@ -1,9 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { authApi, profileApi } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import MonthlySpendingChart from "./MonthlySpendingChart";
 import {
   compressAvatarFile,
+  formatINR,
+  formatRechargeDate,
+  getRechargeTimestamp,
   getUserAvatarUrl,
   normalizeAuthUser,
 } from "../../util/utils";
@@ -15,8 +18,19 @@ export default function ProfileView() {
     normalizeAuthUser(user)?.avatarUrl || "",
   );
   const [monthlyBills, setMonthlyBills] = useState([]);
+  const [accounts, setAccounts] = useState([]);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+
+  const recentAccounts = useMemo(
+    () =>
+      [...accounts].sort(
+        (a, b) =>
+          getRechargeTimestamp(b.lastRechargeDate) -
+          getRechargeTimestamp(a.lastRechargeDate),
+      ),
+    [accounts],
+  );
 
   useEffect(() => {
     setName(user?.name || "");
@@ -34,11 +48,17 @@ export default function ProfileView() {
             getUserAvatarUrl(user) ||
             ""
         );
-        const rows = res.monthlyBills || res.profile?.monthlySpending || [];
-        setMonthlyBills(rows);
+        const bills =
+          res.monthlyBill ??
+          res.monthlyBills ??
+          res.profile?.monthlySpending ??
+          [];
+        setMonthlyBills(Array.isArray(bills) ? bills : []);
+        setAccounts(Array.isArray(res.accounts) ? res.accounts : []);
       })
       .catch(() => {
         setMonthlyBills(user?.monthlySpending || []);
+        setAccounts([]);
       });
   }, [user]);
 
@@ -168,45 +188,36 @@ export default function ProfileView() {
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-slate-200 dark:border-slate-700">
-              <th className="py-2">Month</th>
-              <th className="py-2">Electricity</th>
-              <th className="py-2">LPG</th>
-              <th className="py-2">Water</th>
-              <th className="py-2">Broadband</th>
-              <th className="py-2">Total</th>
+              <th className="py-2">Account</th>
+              <th className="py-2">Account Number</th>
+              <th className="py-2">Last Recharge</th>
+              <th className="py-2">Recharge Date</th>
             </tr>
           </thead>
           <tbody>
-            {monthlyBills.length === 0 ? (
+            {recentAccounts.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-6 text-center text-slate-500">
-                  No monthly ledger records yet.
+                <td colSpan={4} className="py-6 text-center text-slate-500">
+                  No utility accounts found.
                 </td>
               </tr>
             ) : (
-              monthlyBills.map((row) => (
+              recentAccounts.map((account) => (
                 <tr
-                  key={row.month}
+                  key={account.accountId || account._id || account.accountNumber}
                   className="border-b border-slate-200/60 dark:border-slate-800"
                 >
-                  <td className="py-2 font-mono">{row.month}</td>
-                  <td className="py-2">
-                    ₹{Number(row.electricity || 0).toLocaleString("en-IN")}
+                  <td className="py-2 font-medium">
+                    {account.label || "Utility account"}
+                  </td>
+                  <td className="py-2 font-mono">{account.accountNumber}</td>
+                  <td className="py-2 font-semibold">
+                    {account.lastRecharge == null
+                      ? "—"
+                      : formatINR(account.lastRecharge)}
                   </td>
                   <td className="py-2">
-                    ₹{Number(row.lpg || 0).toLocaleString("en-IN")}
-                  </td>
-                  <td className="py-2">
-                    ₹{Number(row.water || 0).toLocaleString("en-IN")}
-                  </td>
-                  <td className="py-2">
-                    ₹{Number(row.broadband || 0).toLocaleString("en-IN")}
-                  </td>
-                  <td className="py-2 font-bold">
-                    ₹
-                    {Number(row.total ?? row.electricity ?? 0).toLocaleString(
-                      "en-IN",
-                    )}
+                    {formatRechargeDate(account.lastRechargeDate)}
                   </td>
                 </tr>
               ))
