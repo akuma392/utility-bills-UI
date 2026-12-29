@@ -20,6 +20,29 @@ export const formatRechargeDate = (value) => {
   return timestamp ? new Date(timestamp).toLocaleString("en-IN") : value;
 };
 
+export const formatDisplayDateTime = (value) => {
+  if (!value) return "";
+
+  const isoMatch = String(value).match(
+    /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/,
+  );
+  if (isoMatch) {
+    return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]} ${isoMatch[4]}:${isoMatch[5]}`;
+  }
+
+  const readableMatch = String(value).match(
+    /^(\d{2})\/(\d{2})\/(\d{4}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*(am|pm)?/i,
+  );
+  if (readableMatch) {
+    let hour = Number(readableMatch[4]);
+    if (readableMatch[6]?.toLowerCase() === "pm" && hour < 12) hour += 12;
+    if (readableMatch[6]?.toLowerCase() === "am" && hour === 12) hour = 0;
+    return `${readableMatch[1]}/${readableMatch[2]}/${readableMatch[3]} ${String(hour).padStart(2, "0")}:${readableMatch[5]}`;
+  }
+
+  return String(value).replace(/:\d{2}(?:\.\d+)?(?:\s+[AP]M)?(?:\s+\w+)?$/i, "");
+};
+
 export async function compressAvatarFile(file, maxSize = 256, quality = 0.82) {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height));

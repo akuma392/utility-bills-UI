@@ -1,9 +1,17 @@
 import { X } from "lucide-react";
+import { formatDisplayDateTime, formatINR } from "../util/utils";
 
 export default function HistoryDrawer({ account, onClose }) {
   if (!account) return null;
   const d = account.data || {};
   const r = d.lastRecharge;
+  const availableBalance = d.availableBalance ?? d.balance;
+  const fetchedAt = formatDisplayDateTime(
+    account.fetchedAtReadable || account.fetchedAt,
+  );
+  const expiresAt = formatDisplayDateTime(
+    account.cacheExpiresAtReadable || account.cacheExpiresAt,
+  );
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/55">
@@ -27,11 +35,33 @@ export default function HistoryDrawer({ account, onClose }) {
           </div>
 
           <div className="rounded-xl border border-slate-200 p-4 text-xs dark:border-slate-800">
+            <div className="font-semibold">Account Details</div>
+            <div className="mt-2 space-y-1 text-slate-500 dark:text-slate-400">
+              <div>
+                Available balance:{" "}
+                {availableBalance == null ? "—" : formatINR(availableBalance)}
+              </div>
+              <div>Division: {d.divisionName || "—"}</div>
+              <div>DISCOM: {d.discomName || "—"}</div>
+              <div>Sub-division: {d.subDivisionName || "—"}</div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 p-4 text-xs dark:border-slate-800">
             <div className="font-semibold">Cache Metadata</div>
             <div className="mt-2 space-y-1 text-slate-500 dark:text-slate-400">
               <div>Source: {account.source}</div>
-              <div>Fetched: {account.fetchedAt || "Pending"}</div>
-              <div>Expires: {account.cacheExpiresAt || "—"}</div>
+              <div>Fetched: {fetchedAt || "Pending"}</div>
+              <div>Expires: {expiresAt || "—"}</div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 p-4 text-xs dark:border-slate-800">
+            <div className="font-semibold">Billing Details</div>
+            <div className="mt-2 space-y-1 text-slate-500 dark:text-slate-400">
+              <div>Billing month: {d.billMonth || "—"}</div>
+              <div>Bill issue date: {d.billIssueDate || "—"}</div>
+              <div>Due date: {d.billDueDate || d.dueDate || "—"}</div>
             </div>
           </div>
 
