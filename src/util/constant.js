@@ -33,6 +33,8 @@ export const AUTH_REQUIRED_NAVS = new Set([
   "broadband",
 ]);
 
+export const LOW_BALANCE_THRESHOLD = 100;
+
 export const NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", icon: LayoutGrid, section: "main" },
   {

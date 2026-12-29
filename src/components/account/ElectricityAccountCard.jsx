@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Check, Copy, RefreshCw, Trash2 } from "lucide-react";
+import { LOW_BALANCE_THRESHOLD } from "../../util/constant";
 import { formatDisplayDateTime } from "../../util/utils";
 
 export default function ElectricityAccountCard({
@@ -14,6 +15,7 @@ export default function ElectricityAccountCard({
 
   const d = account?.data || {};
   const balance = Number(d.availableBalance ?? d.balance ?? 0);
+  const isLowBalance = balance < LOW_BALANCE_THRESHOLD;
   const lastRechargeAmt = d.lastRecharge?.amount ?? null;
   const lastRechargeDate = d.lastRecharge?.collectionDate || "";
   const lastRechargeMode =
@@ -38,16 +40,27 @@ export default function ElectricityAccountCard({
   };
 
   return (
-    <article className="glass-card flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm transition dark:border-slate-700 dark:bg-slate-900">
+    <article
+      className={`glass-card flex flex-col justify-between rounded-2xl border p-5 shadow-sm transition ${
+        isLowBalance
+          ? "low-balance-card"
+          : "border-slate-200/90 bg-white dark:border-slate-700 dark:bg-slate-900"
+      }`}
+    >
       <div>
         {/* Top badges & connection status */}
-        <div className="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2.5">
           <div className="flex min-w-0 flex-col items-start gap-1">
             <span className="rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:border-teal-400/25 dark:bg-teal-500/10 dark:text-teal-200">
               Electricity
             </span>
             <span className="min-w-0 break-words rounded-full border border-slate-200 bg-slate-50 px-3 py-0.5 text-left text-xs font-medium tracking-wide text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-              {d.discomName || "South Bihar Power Distribution Company Ltd"}
+              <span className="sm:hidden">
+                {account.provider?.toUpperCase() || "SBPDCL"}
+              </span>
+              <span className="hidden sm:inline">
+                {d.discomName || "South Bihar Power Distribution Company Ltd"}
+              </span>
             </span>
           </div>
 
@@ -124,16 +137,23 @@ export default function ElectricityAccountCard({
       <div className="mt-3.5 border-t border-slate-200 pt-3 dark:border-slate-700">
         <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-nowrap sm:items-center sm:justify-between sm:gap-3">
           <div>
-              <div className="font-mono text-2xl font-semibold tracking-tight text-indigo-600 dark:text-teal-300">
+            <div className="flex flex-nowrap items-center gap-2">
+              <div className="whitespace-nowrap font-mono text-2xl font-semibold tracking-tight text-indigo-600 dark:text-teal-300">
                 ₹
                 {balance.toLocaleString("en-IN", {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
                 })}
               </div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Available Balance
-              </div>
+            {isLowBalance && (
+              <span className="whitespace-nowrap rounded-full border border-rose-300 bg-rose-100 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-rose-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300">
+                Low Balance
+              </span>
+            )}
+          </div>
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Available Balance
+          </div>
           </div>
 
           {lastRechargeAmt !== null && (
@@ -166,14 +186,22 @@ export default function ElectricityAccountCard({
               <RefreshCw
                 className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`}
               />
-              {isRefreshing ? "Refreshing..." : "Refresh Latest Data"}
+            {isRefreshing ? (
+              "Refreshing..."
+            ) : (
+              <>
+                <span className="sm:hidden">Refresh Latest</span>
+                <span className="hidden sm:inline">Refresh Latest Data</span>
+              </>
+            )}
             </button>
             <button
               type="button"
               onClick={() => onOpenHistory(account)}
               className="cursor-pointer rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
-              View History
+              <span className="sm:hidden">View Details</span>
+              <span className="hidden sm:inline">View History</span>
             </button>
             <button
               type="button"
