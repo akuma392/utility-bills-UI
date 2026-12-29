@@ -108,10 +108,16 @@ export const normalizeAuthUser = (user) =>
       }
     : null;
 
-export function readHashNav() {
-  const raw = window.location.hash.replace(/^#\/?/, "").toLowerCase();
-  if (raw.startsWith("token=")) return "dashboard";
-  return VALID_NAVS.has(raw) ? raw : "dashboard";
+export function getNavFromPathname(pathname) {
+  const normalizedPath = pathname.replace(/\/+$/, "").toLowerCase() || "/";
+  if (normalizedPath === "/") return "dashboard";
+
+  const nav = normalizedPath.slice(1);
+  return VALID_NAVS.has(nav) ? nav : null;
+}
+
+export function getPathForNav(nav) {
+  return nav === "dashboard" ? "/" : `/${nav}`;
 }
 
 export function readAuthQueryError() {

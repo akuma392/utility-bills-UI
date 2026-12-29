@@ -22,6 +22,17 @@ export const VALID_NAVS = new Set([
   "settings",
 ]);
 
+export const AUTH_REQUIRED_NAVS = new Set([
+  "profile",
+  "history",
+  "analytics",
+  "settings",
+  "electricity",
+  "lpg",
+  "water",
+  "broadband",
+]);
+
 export const NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", icon: LayoutGrid, section: "main" },
   {

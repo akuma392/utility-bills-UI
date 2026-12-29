@@ -52,17 +52,6 @@ export default function DashboardLayout({ state, actions }) {
     handleConfirmDelete,
   } = actions;
 
-  if (authLoading) {
-    return (
-      <div className="relative min-h-screen">
-        <ParticleCanvas isDark={isDark} />
-        <div className="relative z-10 flex min-h-screen items-center justify-center text-sm text-slate-500 dark:text-slate-400">
-          Loading session...
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="relative min-h-screen">
       <ParticleCanvas isDark={isDark} />
@@ -91,35 +80,45 @@ export default function DashboardLayout({ state, actions }) {
             onOpenMobileSidebar={() => setMobileOpen(true)}
           />
 
-          <DashboardContent
-            view={{
-              authBannerError,
-              isAuthenticated,
-              activeNav,
-              spendingSeries,
-              electricityAccounts,
-              refreshingIds,
-              deletingIds,
-              backendHealth,
-              syncingAll,
-              summary,
-              error,
-              accountAddStatus,
-              searchQuery,
-              loading,
-              addingAccount,
-            }}
-            actions={{
-              setAuthBannerError,
-              setAuthModal,
-              handleAddClick,
-              setDeleteCandidate,
-              setHistoryAccount,
-              refreshAccount,
-              handleSyncAll,
-              setSearchQuery,
-            }}
-          />
+          {authLoading ? (
+            <main
+              aria-busy="true"
+              aria-live="polite"
+              className="flex flex-1 items-center justify-center px-4 py-6 text-sm text-slate-500 dark:text-slate-400"
+            >
+              Loading session...
+            </main>
+          ) : (
+            <DashboardContent
+              view={{
+                authBannerError,
+                isAuthenticated,
+                activeNav,
+                spendingSeries,
+                electricityAccounts,
+                refreshingIds,
+                deletingIds,
+                backendHealth,
+                syncingAll,
+                summary,
+                error,
+                accountAddStatus,
+                searchQuery,
+                loading,
+                addingAccount,
+              }}
+              actions={{
+                setAuthBannerError,
+                setAuthModal,
+                handleAddClick,
+                setDeleteCandidate,
+                setHistoryAccount,
+                refreshAccount,
+                handleSyncAll,
+                setSearchQuery,
+              }}
+            />
+          )}
           <Footer />
         </div>
       </div>

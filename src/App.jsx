@@ -3,16 +3,17 @@ import NotFoundPage from "./components/commonpage/NotFoundPage";
 import DashboardShell from "./components/dashboard/DashboardShell";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
+import { getNavFromPathname } from "./util/utils";
 
 export default function App() {
-  const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
+  const initialNav = getNavFromPathname(window.location.pathname);
 
   return (
     <ErrorBoundary>
-      {pathname === "/" ? (
+      {initialNav ? (
         <ThemeProvider>
           <AuthProvider>
-            <DashboardShell />
+            <DashboardShell initialNav={initialNav} />
           </AuthProvider>
         </ThemeProvider>
       ) : (

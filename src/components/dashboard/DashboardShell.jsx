@@ -5,14 +5,19 @@ import { useTheme } from "../../context/ThemeContext";
 import { useBackendHealth } from "../../hooks/useBackendHealth";
 import { useUtilityDashboard } from "../../hooks/useUtilityDashboard";
 import { utilitiesApi } from "../../api/client";
-import { readAuthQueryError, readHashNav } from "../../util/utils";
+import { AUTH_REQUIRED_NAVS } from "../../util/constant";
+import {
+  getNavFromPathname,
+  getPathForNav,
+  readAuthQueryError,
+} from "../../util/utils";
 
-function DashboardShell() {
+function DashboardShell({ initialNav }) {
   const { isAuthenticated, loading: authLoading } = useAuth();
   const { isDark } = useTheme();
   const { health: backendHealth, checkHealth } = useBackendHealth();
 
-  const [activeNav, setActiveNav] = useState(readHashNav);
+  const [activeNav, setActiveNav] = useState(initialNav);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -33,28 +38,19 @@ function DashboardShell() {
     (nav) => {
       if (
         !isAuthenticated &&
-        [
-          "profile",
-          "history",
-          "analytics",
-          "settings",
-          "electricity",
-          "lpg",
-          "water",
-          "broadband",
-        ].includes(nav)
+        AUTH_REQUIRED_NAVS.has(nav)
       ) {
         setAuthModal({ open: true, mode: "login" });
         return;
       }
 
       setActiveNav(nav);
-      const nextHash = nav === "dashboard" ? "" : `#${nav}`;
-      if (window.location.hash !== nextHash) {
-        window.history.replaceState(
+      const nextPath = getPathForNav(nav);
+      if (window.location.pathname !== nextPath || window.location.hash) {
+        window.history.pushState(
           null,
           "",
-          `${window.location.pathname}${window.location.search}${nextHash}`,
+          `${nextPath}${window.location.search}`,
         );
       }
     },
@@ -78,26 +74,23 @@ function DashboardShell() {
   useEffect(() => {
     if (isAuthenticated) {
       setAuthBannerError(null);
-    } else if (
-      [
-        "profile",
-        "history",
-        "analytics",
-        "settings",
-        "electricity",
-        "lpg",
-        "water",
-        "broadband",
-      ].includes(activeNav)
-    ) {
+    } else if (!authLoading && AUTH_REQUIRED_NAVS.has(activeNav)) {
       setActiveNav("dashboard");
+      window.history.replaceState(
+        null,
+        "",
+        `${getPathForNav("dashboard")}${window.location.search}`,
+      );
     }
-  }, [isAuthenticated, activeNav]);
+  }, [isAuthenticated, authLoading, activeNav]);
 
   useEffect(() => {
-    const onHashChange = () => setActiveNav(readHashNav());
-    window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
+    const onPopState = () => {
+      const nav = getNavFromPathname(window.location.pathname);
+      if (nav) setActiveNav(nav);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
   const {
