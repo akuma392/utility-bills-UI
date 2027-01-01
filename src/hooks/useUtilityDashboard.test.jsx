@@ -4,6 +4,7 @@ import { utilitiesApi } from "../api/client";
 import { useUtilityDashboard } from "./useUtilityDashboard";
 
 jest.mock("../api/client", () => ({
+  SESSION_TTL_MS: 72 * 60 * 60 * 1000,
   utilitiesApi: {
     getAccounts: jest.fn(),
     addAccount: jest.fn(),
@@ -15,6 +16,7 @@ jest.mock("../api/client", () => ({
 
 const cacheOwner = "abhi@example.com";
 const cacheKey = `utilitysync_electricity_accounts:${encodeURIComponent(cacheOwner)}`;
+const cacheTtlMs = 72 * 60 * 60 * 1000;
 
 const cachedAccount = {
   accountId: "account-1",
@@ -45,8 +47,15 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
+function storeCachedAccounts(accounts, expiresAt = Date.now() + cacheTtlMs) {
+  localStorage.setItem(
+    cacheKey,
+    JSON.stringify({ accounts, expiresAt }),
+  );
+}
+
 test("shows cached cards immediately and keeps cached data when balances match", async () => {
-  localStorage.setItem(cacheKey, JSON.stringify([cachedAccount]));
+  storeCachedAccounts([cachedAccount]);
   let resolveAccounts;
   utilitiesApi.getAccounts.mockReturnValue(
     new Promise((resolve) => {
@@ -73,10 +82,13 @@ test("shows cached cards immediately and keeps cached data when balances match",
 
   expect(screen.getByText("Cached Name: 420")).toBeInTheDocument();
   expect(screen.queryByText("Fresh Name: 420")).toBeNull();
+  const savedCache = JSON.parse(localStorage.getItem(cacheKey));
+  expect(savedCache.expiresAt).toBeGreaterThan(Date.now());
+  expect(savedCache.expiresAt).toBeLessThanOrEqual(Date.now() + cacheTtlMs);
 });
 
 test("uses the API account when its balance differs from the cached amount", async () => {
-  localStorage.setItem(cacheKey, JSON.stringify([cachedAccount]));
+  storeCachedAccounts([cachedAccount]);
   utilitiesApi.getAccounts.mockResolvedValue({
     accounts: [
       {
@@ -95,11 +107,22 @@ test("uses the API account when its balance differs from the cached amount", asy
 });
 
 test("does not show another user's cached accounts", () => {
-  localStorage.setItem(cacheKey, JSON.stringify([cachedAccount]));
+  storeCachedAccounts([cachedAccount]);
   utilitiesApi.getAccounts.mockReturnValue(new Promise(() => {}));
 
   render(<DashboardState owner="different@example.com" />);
 
   expect(screen.queryByText("Cached Name: 420")).toBeNull();
   expect(screen.getByText("Loading: true")).toBeInTheDocument();
+});
+
+test("discards expired cached accounts and shows the loading state", () => {
+  storeCachedAccounts([cachedAccount], Date.now() - 1);
+  utilitiesApi.getAccounts.mockReturnValue(new Promise(() => {}));
+
+  render(<DashboardState />);
+
+  expect(screen.queryByText("Cached Name: 420")).toBeNull();
+  expect(screen.getByText("Loading: true")).toBeInTheDocument();
+  expect(localStorage.getItem(cacheKey)).toBeNull();
 });

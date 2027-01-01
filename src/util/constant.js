@@ -34,6 +34,8 @@ export const AUTH_REQUIRED_NAVS = new Set([
 ]);
 
 export const LOW_BALANCE_THRESHOLD = 100;
+export const ELECTRICITY_CACHE_PREFIX = "utilitysync_electricity_accounts:";
+export const DEFAULT_HEALTH = { status: "ok", mongo: "UP" };
 
 export const NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", icon: LayoutGrid, section: "main" },

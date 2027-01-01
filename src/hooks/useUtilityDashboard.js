@@ -6,10 +6,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { utilitiesApi } from "../api/client";
-
-const ELECTRICITY_CACHE_PREFIX = "utilitysync_electricity_accounts:";
-const DEFAULT_HEALTH = { status: "ok", mongo: "UP" };
+import { SESSION_TTL_MS, utilitiesApi } from "../api/client";
+import { DEFAULT_HEALTH, ELECTRICITY_CACHE_PREFIX } from "../util/constant";
 
 function getElectricityCacheKey(owner) {
   return `${ELECTRICITY_CACHE_PREFIX}${encodeURIComponent(owner)}`;
@@ -22,12 +20,16 @@ function readCachedElectricityAccounts(owner) {
   if (!cached) return null;
 
   try {
-    const accounts = JSON.parse(cached);
-    if (!Array.isArray(accounts)) {
+    const cache = JSON.parse(cached);
+    if (
+      !Array.isArray(cache.accounts) ||
+      !Number.isFinite(cache.expiresAt) ||
+      cache.expiresAt <= Date.now()
+    ) {
       localStorage.removeItem(key);
       return null;
     }
-    return accounts.filter(
+    return cache.accounts.filter(
       (account) =>
         account &&
         typeof account === "object" &&
@@ -45,9 +47,18 @@ function writeCachedElectricityAccounts(owner, accounts) {
   const electricityAccounts = accounts.filter(
     (account) => account.utilityType === "electricity",
   );
+  const key = getElectricityCacheKey(owner);
+  if (electricityAccounts.length === 0) {
+    localStorage.removeItem(key);
+    return;
+  }
+
   localStorage.setItem(
-    getElectricityCacheKey(owner),
-    JSON.stringify(electricityAccounts),
+    key,
+    JSON.stringify({
+      accounts: electricityAccounts,
+      expiresAt: Date.now() + SESSION_TTL_MS,
+    }),
   );
 }
 
