@@ -263,22 +263,40 @@ export default function AccountDetailsPage({
                 </thead>
                 <tbody>
                   {historyRows.length ? (
-                    historyRows.map((row) => (
-                      <tr
-                        key={row.key}
-                        className="border-b border-slate-100 last:border-0 dark:border-slate-800"
-                      >
-                        <td className="whitespace-nowrap px-3 py-2">
-                          {row.date}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2 font-mono font-semibold">
-                          {row.amount == null ? "—" : formatINR(row.amount)}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2 text-slate-500 dark:text-slate-400">
-                          {formatDisplayDateTime(row.time) || "—"}
-                        </td>
-                      </tr>
-                    ))
+                    historyRows.map((row) => {
+                      const recordedAt =
+                        formatDisplayDateTime(row.time) || "—";
+                      const [recordedDate, recordedTime] =
+                        recordedAt.split(" ");
+
+                      return (
+                        <tr
+                          key={row.key}
+                          className="border-b border-slate-100 last:border-0 dark:border-slate-800"
+                        >
+                          <td className="whitespace-nowrap px-3 py-2">
+                            {row.date}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2 font-mono font-semibold">
+                            {row.amount == null ? "—" : formatINR(row.amount)}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2 text-slate-500 dark:text-slate-400">
+                            <span className="sm:hidden">
+                              {recordedDate}
+                              {recordedTime && (
+                                <>
+                                  <br />
+                                  {recordedTime}
+                                </>
+                              )}
+                            </span>
+                            <span className="hidden sm:inline">
+                              {recordedAt}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })
                   ) : (
                     <tr>
                       <td

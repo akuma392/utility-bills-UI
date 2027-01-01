@@ -114,6 +114,11 @@ test("loads account details and renders the 30-day balance table", async () => {
   expect(screen.getByText("31/12/2026")).toBeInTheDocument();
   const historyTable = screen.getByRole("table");
   expect(within(historyTable).getByText("₹537.57")).toBeInTheDocument();
+  const recordedAtCell = within(historyTable).getAllByRole("cell")[2];
+  const recordedAtVariants = recordedAtCell.querySelectorAll("span");
+  expect(recordedAtVariants[0].querySelector("br")).toBeInTheDocument();
+  expect(recordedAtVariants[1]).toHaveTextContent("31/12/2026 03:30");
+  expect(recordedAtVariants[1].querySelector("br")).toBeNull();
   expect(historyTable.classList.contains("min-w-[420px]")).toBe(true);
   expect(utilitiesApi.getAccountDetails).toHaveBeenCalledWith("account-123");
 });
