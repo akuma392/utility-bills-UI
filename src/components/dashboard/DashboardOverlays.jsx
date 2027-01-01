@@ -1,6 +1,5 @@
 import AddAccountModal from "../account/AddAccountModal";
 import AuthModal from "../auth/AuthModal";
-import HistoryDrawer from "../HistoryDrawer";
 
 export default function DashboardOverlays({
   authModal,
@@ -16,8 +15,6 @@ export default function DashboardOverlays({
   setDeleteCandidate,
   handleConfirmDelete,
   accountDeletedToast,
-  historyAccount,
-  setHistoryAccount,
 }) {
   return (
     <>
@@ -119,11 +116,6 @@ export default function DashboardOverlays({
           {accountDeletedToast}
         </div>
       )}
-
-      <HistoryDrawer
-        account={historyAccount}
-        onClose={() => setHistoryAccount(null)}
-      />
     </>
   );
 }

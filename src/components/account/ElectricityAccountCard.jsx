@@ -9,7 +9,7 @@ export default function ElectricityAccountCard({
   isDeleting,
   onRefresh,
   onDelete,
-  onOpenHistory,
+  onOpenDetails,
 }) {
   const [copiedCa, setCopiedCa] = useState(false);
 
@@ -197,7 +197,7 @@ export default function ElectricityAccountCard({
             </button>
             <button
               type="button"
-              onClick={() => onOpenHistory(account)}
+              onClick={() => onOpenDetails(account)}
               className="cursor-pointer rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <span className="sm:hidden">View Details</span>
@@ -205,7 +205,7 @@ export default function ElectricityAccountCard({
             </button>
             <button
               type="button"
-              onClick={() => onOpenHistory(account)}
+              onClick={() => onOpenDetails(account)}
               className="cursor-pointer rounded-lg bg-indigo-600 px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-indigo-700 dark:bg-teal-700 dark:text-teal-50 dark:hover:bg-teal-600"
             >
               Pay Bill

@@ -12,8 +12,13 @@ import MonthlySpendingChart from "../profile/MonthlySpendingChart";
 import OtherUtilitiesSection from "../OtherUtilitiesSection";
 import ProfileView from "../profile/ProfileView";
 import SummaryStrip from "../SummaryStrip";
+import { getAccountDetailsPath } from "../../util/utils";
+import { useNavigate } from "react-router-dom";
 
 export default function DashboardContent({ view, actions }) {
+  const navigate = useNavigate();
+  const openAccountDetails = (account) =>
+    navigate(getAccountDetailsPath(account.accountId));
   const {
     authBannerError,
     isAuthenticated,
@@ -36,7 +41,6 @@ export default function DashboardContent({ view, actions }) {
     setAuthModal,
     handleAddClick,
     setDeleteCandidate,
-    setHistoryAccount,
     refreshAccount,
     handleSyncAll,
     setSearchQuery,
@@ -150,7 +154,7 @@ export default function DashboardContent({ view, actions }) {
                 isDeleting={deletingIds.has(acc.accountId)}
                 onRefresh={refreshAccount}
                 onDelete={setDeleteCandidate}
-                onOpenHistory={setHistoryAccount}
+                onOpenDetails={openAccountDetails}
               />
             ))}
           </div>
@@ -277,7 +281,7 @@ export default function DashboardContent({ view, actions }) {
                     isDeleting={deletingIds.has(acc.accountId)}
                     onRefresh={refreshAccount}
                     onDelete={setDeleteCandidate}
-                    onOpenHistory={setHistoryAccount}
+                    onOpenDetails={openAccountDetails}
                   />
                 ))}
               </div>

@@ -49,6 +49,10 @@ export const profileApi = {
 export const utilitiesApi = {
   getAccounts: ({ force = false } = {}) =>
     request(`/api/utilities/accounts?force=${Boolean(force)}`),
+  getAccountDetails: (accountId) =>
+    request(
+      `/api/utilities/accounts/${encodeURIComponent(accountId)}/details`,
+    ),
   addAccount: (body) =>
     request("/api/utilities/accounts", {
       method: "POST",

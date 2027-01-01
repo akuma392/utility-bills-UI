@@ -5,6 +5,7 @@ import { useTheme } from "../../context/ThemeContext";
 import { useBackendHealth } from "../../hooks/useBackendHealth";
 import { useUtilityDashboard } from "../../hooks/useUtilityDashboard";
 import { utilitiesApi } from "../../api/client";
+import { useLocation, useNavigate } from "react-router-dom";
 import { AUTH_REQUIRED_NAVS } from "../../util/constant";
 import {
   getNavFromPathname,
@@ -12,9 +13,11 @@ import {
   readAuthQueryError,
 } from "../../util/utils";
 
-function DashboardShell({ initialNav }) {
+function DashboardShell({ initialNav, accountDetailsId = null }) {
   const { isAuthenticated, loading: authLoading } = useAuth();
   const { isDark } = useTheme();
+  const location = useLocation();
+  const navigate = useNavigate();
   const { health: backendHealth, checkHealth } = useBackendHealth();
 
   const [activeNav, setActiveNav] = useState(initialNav);
@@ -31,67 +34,75 @@ function DashboardShell({ initialNav }) {
   const [deleteCandidate, setDeleteCandidate] = useState(null);
   const [deletingIds, setDeletingIds] = useState(() => new Set());
   const [accountDeletedToast, setAccountDeletedToast] = useState(null);
-  const [historyAccount, setHistoryAccount] = useState(null);
   const [spendingSeries, setSpendingSeries] = useState([]);
 
   const navigateTo = useCallback(
     (nav) => {
-      if (
-        !isAuthenticated &&
-        AUTH_REQUIRED_NAVS.has(nav)
-      ) {
+      if (!isAuthenticated && AUTH_REQUIRED_NAVS.has(nav)) {
         setAuthModal({ open: true, mode: "login" });
         return;
       }
 
       setActiveNav(nav);
       const nextPath = getPathForNav(nav);
-      if (window.location.pathname !== nextPath || window.location.hash) {
-        window.history.pushState(
-          null,
-          "",
-          `${nextPath}${window.location.search}`,
-        );
+      if (location.pathname !== nextPath || location.hash) {
+        navigate({
+          pathname: nextPath,
+          search: location.search,
+          hash: "",
+        });
       }
     },
-    [isAuthenticated],
+    [isAuthenticated, location, navigate],
   );
 
   useEffect(() => {
     if (!authBannerError) return;
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(location.search);
     if (params.has("auth")) {
       params.delete("auth");
       const nextSearch = params.toString();
-      window.history.replaceState(
-        null,
-        "",
-        `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`,
+      navigate(
+        {
+          pathname: location.pathname,
+          search: nextSearch ? `?${nextSearch}` : "",
+          hash: location.hash,
+        },
+        { replace: true },
       );
     }
-  }, [authBannerError]);
+  }, [authBannerError, location, navigate]);
 
   useEffect(() => {
     if (isAuthenticated) {
       setAuthBannerError(null);
-    } else if (!authLoading && AUTH_REQUIRED_NAVS.has(activeNav)) {
+    } else if (
+      !authLoading &&
+      !accountDetailsId &&
+      AUTH_REQUIRED_NAVS.has(activeNav)
+    ) {
       setActiveNav("dashboard");
-      window.history.replaceState(
-        null,
-        "",
-        `${getPathForNav("dashboard")}${window.location.search}`,
+      navigate(
+        {
+          pathname: getPathForNav("dashboard"),
+          search: location.search,
+        },
+        { replace: true },
       );
     }
-  }, [isAuthenticated, authLoading, activeNav]);
+  }, [
+    isAuthenticated,
+    authLoading,
+    activeNav,
+    accountDetailsId,
+    location.search,
+    navigate,
+  ]);
 
   useEffect(() => {
-    const onPopState = () => {
-      const nav = getNavFromPathname(window.location.pathname);
-      if (nav) setActiveNav(nav);
-    };
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
-  }, []);
+    const nav = getNavFromPathname(location.pathname);
+    if (nav) setActiveNav(nav);
+  }, [location.pathname]);
 
   const {
     accounts,
@@ -223,7 +234,12 @@ function DashboardShell({ initialNav }) {
         accountAddStatus,
         deleteCandidate,
         accountDeletedToast,
-        historyAccount,
+        accountDetailsId,
+        accountDetailsAccount: accounts.find(
+          (account) => account.accountId === accountDetailsId,
+        ),
+        accountMetadataLoading: loading,
+        accountMetadataError: error,
         authBannerError,
         spendingSeries,
         electricityAccounts,
@@ -246,7 +262,6 @@ function DashboardShell({ initialNav }) {
         handleSyncAll,
         setAuthBannerError,
         setDeleteCandidate,
-        setHistoryAccount,
         refreshAccount,
         setSearchQuery,
         setAddModalOpen,

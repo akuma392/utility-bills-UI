@@ -20,7 +20,7 @@ test("shows provider and compact action labels on mobile while retaining desktop
       isDeleting={false}
       onRefresh={jest.fn()}
       onDelete={jest.fn()}
-      onOpenHistory={jest.fn()}
+      onOpenDetails={jest.fn()}
     />,
   );
 
@@ -70,7 +70,7 @@ test("highlights balances below 100 but not a balance of exactly 100", () => {
       isDeleting={false}
       onRefresh={jest.fn()}
       onDelete={jest.fn()}
-      onOpenHistory={jest.fn()}
+      onOpenDetails={jest.fn()}
     />,
   );
 
@@ -89,7 +89,7 @@ test("highlights balances below 100 but not a balance of exactly 100", () => {
       isDeleting={false}
       onRefresh={jest.fn()}
       onDelete={jest.fn()}
-      onOpenHistory={jest.fn()}
+      onOpenDetails={jest.fn()}
     />,
   );
 

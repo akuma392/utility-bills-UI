@@ -41,6 +41,11 @@ jest.mock("./DashboardOverlays", () => ({
   default: () => null,
 }));
 
+jest.mock("../account/AccountDetailsPage", () => ({
+  __esModule: true,
+  default: () => <main>Account details content</main>,
+}));
+
 test("keeps the sidebar and footer visible while the session loads", () => {
   render(
     <DashboardLayout
@@ -59,5 +64,28 @@ test("keeps the sidebar and footer visible while the session loads", () => {
 
   expect(screen.getByText("Sidebar")).toBeInTheDocument();
   expect(screen.getByText("Loading session...")).toBeInTheDocument();
+  expect(screen.getByText("App footer")).toBeInTheDocument();
+});
+
+test("renders account details inside the shared header, sidebar, and footer layout", () => {
+  render(
+    <DashboardLayout
+      state={{
+        authLoading: false,
+        isDark: false,
+        isAuthenticated: true,
+        activeNav: "history",
+        mobileOpen: false,
+        sidebarCollapsed: false,
+        electricityAccounts: [],
+        accountDetailsId: "account-123",
+      }}
+      actions={{}}
+    />,
+  );
+
+  expect(screen.getByText("Sidebar")).toBeInTheDocument();
+  expect(screen.getByText("Top bar")).toBeInTheDocument();
+  expect(screen.getByText("Account details content")).toBeInTheDocument();
   expect(screen.getByText("App footer")).toBeInTheDocument();
 });

@@ -120,6 +120,10 @@ export function getPathForNav(nav) {
   return nav === "dashboard" ? "/" : `/${nav}`;
 }
 
+export function getAccountDetailsPath(accountId) {
+  return `/accounts/${encodeURIComponent(accountId)}/details`;
+}
+
 export function readAuthQueryError() {
   const params = new URLSearchParams(window.location.search);
   const authStatus = params.get("auth");

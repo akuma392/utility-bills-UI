@@ -4,6 +4,7 @@ import Sidebar from "../sidebar/Sidebar";
 import TopBar from "../commonpage/TopBar";
 import DashboardContent from "./DashboardContent";
 import DashboardOverlays from "./DashboardOverlays";
+import AccountDetailsPage from "../account/AccountDetailsPage";
 
 export default function DashboardLayout({ state, actions }) {
   const {
@@ -20,7 +21,10 @@ export default function DashboardLayout({ state, actions }) {
     accountAddStatus,
     deleteCandidate,
     accountDeletedToast,
-    historyAccount,
+    accountDetailsId,
+    accountDetailsAccount,
+    accountMetadataLoading,
+    accountMetadataError,
     authBannerError,
     spendingSeries,
     electricityAccounts,
@@ -43,7 +47,6 @@ export default function DashboardLayout({ state, actions }) {
     handleSyncAll,
     setAuthBannerError,
     setDeleteCandidate,
-    setHistoryAccount,
     refreshAccount,
     setSearchQuery,
     setAddModalOpen,
@@ -89,35 +92,43 @@ export default function DashboardLayout({ state, actions }) {
               Loading session...
             </main>
           ) : (
-            <DashboardContent
-              view={{
-                authBannerError,
-                isAuthenticated,
-                activeNav,
-                spendingSeries,
-                electricityAccounts,
-                refreshingIds,
-                deletingIds,
-                backendHealth,
-                syncingAll,
-                summary,
-                error,
-                accountAddStatus,
-                searchQuery,
-                loading,
-                addingAccount,
-              }}
-              actions={{
-                setAuthBannerError,
-                setAuthModal,
-                handleAddClick,
-                setDeleteCandidate,
-                setHistoryAccount,
-                refreshAccount,
-                handleSyncAll,
-                setSearchQuery,
-              }}
-            />
+            accountDetailsId ? (
+              <AccountDetailsPage
+                accountId={accountDetailsId}
+                account={accountDetailsAccount}
+                accountMetadataLoading={accountMetadataLoading}
+                accountMetadataError={accountMetadataError}
+              />
+            ) : (
+              <DashboardContent
+                view={{
+                  authBannerError,
+                  isAuthenticated,
+                  activeNav,
+                  spendingSeries,
+                  electricityAccounts,
+                  refreshingIds,
+                  deletingIds,
+                  backendHealth,
+                  syncingAll,
+                  summary,
+                  error,
+                  accountAddStatus,
+                  searchQuery,
+                  loading,
+                  addingAccount,
+                }}
+                actions={{
+                  setAuthBannerError,
+                  setAuthModal,
+                  handleAddClick,
+                  setDeleteCandidate,
+                  refreshAccount,
+                  handleSyncAll,
+                  setSearchQuery,
+                }}
+              />
+            )
           )}
           <Footer />
         </div>
@@ -137,8 +148,6 @@ export default function DashboardLayout({ state, actions }) {
         setDeleteCandidate={setDeleteCandidate}
         handleConfirmDelete={handleConfirmDelete}
         accountDeletedToast={accountDeletedToast}
-        historyAccount={historyAccount}
-        setHistoryAccount={setHistoryAccount}
       />
     </div>
   );
