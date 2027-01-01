@@ -72,6 +72,8 @@ test("renders monthly totals and sorts account recharges newest first", async ()
   expect(within(rows[1]).getByText("Newer account")).toBeInTheDocument();
   expect(within(rows[1]).getByText("2222")).toBeInTheDocument();
   expect(within(rows[1]).getByText("₹1,250.00")).toBeInTheDocument();
+  const rechargeDateCell = within(rows[1]).getAllByRole("cell")[3];
+  expect(rechargeDateCell.querySelector("span br")).toBeInTheDocument();
   expect(within(rows[2]).getByText("Older account")).toBeInTheDocument();
   expect(within(rows[2]).getByText("1111")).toBeInTheDocument();
   expect(within(rows[2]).getByText("₹500.00")).toBeInTheDocument();

@@ -14,7 +14,7 @@ import {
 } from "../../util/utils";
 
 function DashboardShell({ initialNav, accountDetailsId = null }) {
-  const { isAuthenticated, loading: authLoading } = useAuth();
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
   const { isDark } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
@@ -78,8 +78,7 @@ function DashboardShell({ initialNav, accountDetailsId = null }) {
       setAuthBannerError(null);
     } else if (
       !authLoading &&
-      !accountDetailsId &&
-      AUTH_REQUIRED_NAVS.has(activeNav)
+      (accountDetailsId || AUTH_REQUIRED_NAVS.has(activeNav))
     ) {
       setActiveNav("dashboard");
       navigate(
@@ -117,7 +116,10 @@ function DashboardShell({ initialNav, accountDetailsId = null }) {
     deleteAccount,
     refreshAccount,
     syncAllAccounts,
-  } = useUtilityDashboard(isAuthenticated);
+  } = useUtilityDashboard(
+    isAuthenticated,
+    user?.id || user?._id || user?.email,
+  );
 
   useEffect(() => {
     if (!isAuthenticated) {

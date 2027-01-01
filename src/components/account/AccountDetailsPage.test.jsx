@@ -88,8 +88,29 @@ test("loads account details and renders the 30-day balance table", async () => {
   expect(screen.getByText("Cache Metadata")).toBeInTheDocument();
   expect(screen.getByText("db_cache")).toBeInTheDocument();
   expect(screen.getByText("Account Details")).toBeInTheDocument();
+  expect(screen.getByText("Provider")).toHaveClass("sm:hidden");
+  expect(screen.getByText("DISCOM")).toHaveClass("hidden", "sm:inline");
+  expect(screen.getByText("sbpdcl")).toHaveClass("sm:hidden");
+  expect(
+    screen.getByText("South Bihar Power Distribution Company Ltd"),
+  ).toHaveClass("hidden", "sm:inline");
+  for (const sectionName of [
+    "Latest Recharge",
+    "Billing Details",
+    "Cache Metadata",
+    "Account Details",
+  ]) {
+    expect(screen.getByText(sectionName).closest("section")).toHaveClass(
+      "p-3",
+      "sm:p-4",
+    );
+  }
   expect(screen.getByText("Division")).toBeInTheDocument();
   expect(screen.getByText("Balance History")).toBeInTheDocument();
+  expect(screen.getByText("Balance History").closest("section")).toHaveClass(
+    "p-4",
+    "sm:p-5",
+  );
   expect(screen.getByText("31/12/2026")).toBeInTheDocument();
   const historyTable = screen.getByRole("table");
   expect(within(historyTable).getByText("₹537.57")).toBeInTheDocument();

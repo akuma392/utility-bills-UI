@@ -1,21 +1,107 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { utilitiesApi } from "../api/client";
 
-export function useUtilityDashboard(enabled) {
+const ELECTRICITY_CACHE_PREFIX = "utilitysync_electricity_accounts:";
+const DEFAULT_HEALTH = { status: "ok", mongo: "UP" };
+
+function getElectricityCacheKey(owner) {
+  return `${ELECTRICITY_CACHE_PREFIX}${encodeURIComponent(owner)}`;
+}
+
+function readCachedElectricityAccounts(owner) {
+  if (!owner) return null;
+  const key = getElectricityCacheKey(owner);
+  const cached = localStorage.getItem(key);
+  if (!cached) return null;
+
+  try {
+    const accounts = JSON.parse(cached);
+    if (!Array.isArray(accounts)) {
+      localStorage.removeItem(key);
+      return null;
+    }
+    return accounts.filter(
+      (account) =>
+        account &&
+        typeof account === "object" &&
+        account.utilityType === "electricity" &&
+        account.accountId,
+    );
+  } catch {
+    localStorage.removeItem(key);
+    return null;
+  }
+}
+
+function writeCachedElectricityAccounts(owner, accounts) {
+  if (!owner) return;
+  const electricityAccounts = accounts.filter(
+    (account) => account.utilityType === "electricity",
+  );
+  localStorage.setItem(
+    getElectricityCacheKey(owner),
+    JSON.stringify(electricityAccounts),
+  );
+}
+
+function getAvailableBalance(account) {
+  const value = account?.data?.availableBalance ?? account?.data?.balance;
+  if (value == null || value === "") return null;
+  const numericBalance = Number(value);
+  return Number.isNaN(numericBalance) ? value : numericBalance;
+}
+
+function keepCachedAccountsWhenBalanceMatches(accounts, cachedAccounts) {
+  const cachedById = new Map(
+    cachedAccounts
+      .filter((account) => account.accountId)
+      .map((account) => [String(account.accountId), account]),
+  );
+  const cachedByNumber = new Map(
+    cachedAccounts
+      .filter((account) => account.accountNumber)
+      .map((account) => [String(account.accountNumber), account]),
+  );
+
+  return accounts.map((account) => {
+    if (account.utilityType !== "electricity") return account;
+
+    const cachedAccount =
+      cachedById.get(String(account.accountId)) ||
+      cachedByNumber.get(String(account.accountNumber));
+    if (
+      cachedAccount &&
+      getAvailableBalance(cachedAccount) === getAvailableBalance(account)
+    ) {
+      return cachedAccount;
+    }
+    return account;
+  });
+}
+
+export function useUtilityDashboard(enabled, cacheOwner) {
   const [accounts, setAccounts] = useState([]);
+  const [hydratedOwner, setHydratedOwner] = useState(null);
   const [queue, setQueue] = useState({ pending: 0, size: 0, inflightCount: 0 });
-  const [health] = useState({ status: "ok", mongo: "UP" });
   const [loading, setLoading] = useState(false);
   const [addingAccount, setAddingAccount] = useState(false);
   const [syncingAll, setSyncingAll] = useState(false);
   const [refreshingIds, setRefreshingIds] = useState(() => new Set());
   const [error, setError] = useState(null);
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
-  const initialLoadStarted = useRef(false);
+  const lastLoadedOwner = useRef(null);
+  const activeCacheOwner = useRef(null);
 
   const fetchDashboard = useCallback(
     async ({ force = false, silent = false } = {}) => {
-      if (!enabled) return false;
+      if (!enabled || !cacheOwner) return false;
       if (!silent) {
         if (force) setSyncingAll(true);
         else setLoading(true);
@@ -24,35 +110,60 @@ export function useUtilityDashboard(enabled) {
 
       try {
         const accRes = await utilitiesApi.getAccounts({ force });
-        const nextAccounts = accRes.accounts || [];
+        if (activeCacheOwner.current !== cacheOwner) return false;
+        const freshAccounts = Array.isArray(accRes.accounts)
+          ? accRes.accounts
+          : [];
+        const cachedAccounts = readCachedElectricityAccounts(cacheOwner) || [];
+        const nextAccounts = keepCachedAccountsWhenBalanceMatches(
+          freshAccounts,
+          cachedAccounts,
+        );
         setAccounts(nextAccounts);
         setQueue(accRes.queue || { pending: 0, size: 0, inflightCount: 0 });
         setLastSyncedAt(new Date());
 
         return nextAccounts;
       } catch (err) {
-        setError(err.message || "Failed to load utility accounts");
+        if (activeCacheOwner.current === cacheOwner) {
+          setError(err.message || "Failed to load utility accounts");
+        }
         return [];
       } finally {
-        if (!silent) setLoading(false);
-        setSyncingAll(false);
+        if (activeCacheOwner.current === cacheOwner) {
+          if (!silent) setLoading(false);
+          setSyncingAll(false);
+        }
       }
     },
-    [enabled]
+    [enabled, cacheOwner],
   );
 
-  useEffect(() => {
-    if (!enabled) {
-      initialLoadStarted.current = false;
+  useLayoutEffect(() => {
+    if (!enabled || !cacheOwner) {
+      activeCacheOwner.current = null;
+      lastLoadedOwner.current = null;
       setAccounts([]);
+      setLoading(false);
+      setHydratedOwner(null);
       return;
     }
 
-    if (!initialLoadStarted.current) {
-      initialLoadStarted.current = true;
-      fetchDashboard({ force: false });
-    }
-  }, [enabled, fetchDashboard]);
+    activeCacheOwner.current = cacheOwner;
+    if (lastLoadedOwner.current === cacheOwner) return;
+
+    lastLoadedOwner.current = cacheOwner;
+    const cachedAccounts = readCachedElectricityAccounts(cacheOwner) || [];
+    setAccounts(cachedAccounts);
+    setLoading(cachedAccounts.length === 0);
+    setHydratedOwner(cacheOwner);
+    fetchDashboard({ force: false, silent: cachedAccounts.length > 0 });
+  }, [enabled, cacheOwner, fetchDashboard]);
+
+  useEffect(() => {
+    if (!enabled || !cacheOwner || hydratedOwner !== cacheOwner) return;
+    writeCachedElectricityAccounts(cacheOwner, accounts);
+  }, [accounts, enabled, cacheOwner, hydratedOwner]);
 
   const addAccount = async (payload) => {
     setAddingAccount(true);
@@ -215,7 +326,7 @@ export function useUtilityDashboard(enabled) {
   return {
     accounts,
     queue,
-    health,
+    health: DEFAULT_HEALTH,
     summary,
     loading,
     addingAccount,

@@ -4,18 +4,29 @@ import { useAuth } from "../../context/AuthContext";
 import { formatDisplayDateTime, formatINR } from "../../util/utils";
 import { Link } from "react-router-dom";
 
-function DetailSection({ title, children, className = "" }) {
+function DetailSection({
+  title,
+  children,
+  className = "",
+  compact = false,
+}) {
+  const padding = compact ? "p-3 sm:p-4" : "p-4 sm:p-5";
+  const headingSize = compact ? "text-xs" : "text-sm";
+  const contentSpacing = compact
+    ? "mt-2 space-y-1 text-xs"
+    : "mt-3 space-y-2 text-sm";
+
   return (
-    <section className={`glass-card rounded-2xl p-4 sm:p-5 ${className}`}>
-      <h2 className="text-sm font-bold">{title}</h2>
-      <div className="mt-3 space-y-2 text-sm">{children}</div>
+    <section className={`glass-card rounded-2xl ${padding} ${className}`}>
+      <h2 className={`${headingSize} font-bold`}>{title}</h2>
+      <div className={contentSpacing}>{children}</div>
     </section>
   );
 }
 
 function DetailRow({ label, value }) {
   return (
-    <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-slate-100 pb-2 last:border-0 last:pb-0 dark:border-slate-800">
+    <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-slate-100 pb-1 last:border-0 last:pb-0 dark:border-slate-800">
       <span className="text-slate-500 dark:text-slate-400">{label}</span>
       <span className="break-all text-right font-medium">{value || "—"}</span>
     </div>
@@ -167,7 +178,7 @@ export default function AccountDetailsPage({
           )}
 
           <div className="grid gap-4 md:grid-cols-2">
-            <DetailSection title="Latest Recharge">
+            <DetailSection title="Latest Recharge" compact>
               <DetailRow
                 label="Amount"
                 value={
@@ -186,7 +197,7 @@ export default function AccountDetailsPage({
               <DetailRow label="Receipt number" value={recharge?.receiptNo} />
             </DetailSection>
 
-            <DetailSection title="Billing Details">
+            <DetailSection title="Billing Details" compact>
               <DetailRow label="Billing month" value={data.billMonth} />
               <DetailRow label="Bill issue date" value={data.billIssueDate} />
               <DetailRow
@@ -195,7 +206,7 @@ export default function AccountDetailsPage({
               />
             </DetailSection>
 
-            <DetailSection title="Cache Metadata">
+            <DetailSection title="Cache Metadata" compact>
               <DetailRow label="Source" value={account?.source} />
               <DetailRow label="Status" value={account?.status} />
               <DetailRow label="Fetched" value={fetchedAt || "—"} />
@@ -206,17 +217,33 @@ export default function AccountDetailsPage({
               />
             </DetailSection>
 
-            <DetailSection title="Account Details">
+            <DetailSection title="Account Details" compact>
               <DetailRow
                 label="Available balance"
                 value={
                   availableBalance == null ? "—" : formatINR(availableBalance)
                 }
               />
-              <DetailRow label="Provider" value={account?.provider} />
+              <DetailRow
+                label={
+                  <>
+                    <span className="sm:hidden">Provider</span>
+                    <span className="hidden sm:inline">DISCOM</span>
+                  </>
+                }
+                value={
+                  <>
+                    <span className="sm:hidden">
+                      {account?.provider || "—"}
+                    </span>
+                    <span className="hidden sm:inline">
+                      {data.discomName || "—"}
+                    </span>
+                  </>
+                }
+              />
               <DetailRow label="Connection status" value={data.connectionStatus} />
               <DetailRow label="Division" value={data.divisionName} />
-              <DetailRow label="DISCOM" value={data.discomName} />
               <DetailRow label="Sub-division" value={data.subDivisionName} />
             </DetailSection>
           </div>

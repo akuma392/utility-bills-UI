@@ -202,25 +202,43 @@ export default function ProfileView() {
                 </td>
               </tr>
             ) : (
-              recentAccounts.map((account) => (
-                <tr
-                  key={account.accountId || account._id || account.accountNumber}
-                  className="border-b border-slate-200/60 dark:border-slate-800"
-                >
-                  <td className="py-2 font-medium">
-                    {account.label || "Utility account"}
-                  </td>
-                  <td className="py-2 font-mono">{account.accountNumber}</td>
-                  <td className="py-2 font-semibold">
-                    {account.lastRecharge == null
-                      ? "—"
-                      : formatINR(account.lastRecharge)}
-                  </td>
-                  <td className="py-2">
-                    {formatRechargeDate(account.lastRechargeDate)}
-                  </td>
-                </tr>
-              ))
+              recentAccounts.map((account) => {
+                const rechargeDate = formatRechargeDate(
+                  account.lastRechargeDate,
+                );
+                const [date, time] = rechargeDate.split(", ");
+
+                return (
+                  <tr
+                    key={
+                      account.accountId || account._id || account.accountNumber
+                    }
+                    className="border-b border-slate-200/60 dark:border-slate-800"
+                  >
+                    <td className="py-2 font-medium">
+                      {account.label || "Utility account"}
+                    </td>
+                    <td className="py-2 font-mono">{account.accountNumber}</td>
+                    <td className="py-2 font-semibold">
+                      {account.lastRecharge == null
+                        ? "—"
+                        : formatINR(account.lastRecharge)}
+                    </td>
+                    <td className="py-2 text-[10px] leading-tight sm:text-xs">
+                      <span className="sm:hidden">
+                        {date}
+                        {time && (
+                          <>
+                            <br />
+                            {time}
+                          </>
+                        )}
+                      </span>
+                      <span className="hidden sm:inline">{rechargeDate}</span>
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
