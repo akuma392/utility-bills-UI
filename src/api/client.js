@@ -148,8 +148,7 @@ export const profileApi = {
 };
 
 export const utilitiesApi = {
-  getAccounts: ({ force = false } = {}) =>
-    request(`/api/utilities/accounts?force=${Boolean(force)}`),
+  getAccounts: () => request("/api/utilities/accounts"),
   getAccountDetails: (accountId) =>
     request(
       `/api/utilities/accounts/${encodeURIComponent(accountId)}/details`,

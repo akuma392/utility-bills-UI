@@ -120,7 +120,7 @@ export function useUtilityDashboard(enabled, cacheOwner) {
       setError(null);
 
       try {
-        const accRes = await utilitiesApi.getAccounts({ force });
+        const accRes = await utilitiesApi.getAccounts();
         if (activeCacheOwner.current !== cacheOwner) return false;
         const freshAccounts = Array.isArray(accRes.accounts)
           ? accRes.accounts

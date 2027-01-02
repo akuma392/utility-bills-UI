@@ -57,3 +57,18 @@ test("requests account detail history from the details endpoint", async () => {
     }),
   );
 });
+
+test("requests utility accounts from the accounts endpoint without query parameters", async () => {
+  global.fetch = jest.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ accounts: [] }),
+  });
+
+  await utilitiesApi.getAccounts();
+
+  expect(global.fetch).toHaveBeenCalledWith(
+    expect.stringContaining("/api/utilities/accounts"),
+    expect.any(Object),
+  );
+  expect(global.fetch.mock.calls[0][0]).not.toContain("?");
+});
